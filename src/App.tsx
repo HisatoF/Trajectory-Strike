@@ -20,6 +20,7 @@ import { createInitialUnits, simulateTurn } from './game/engine';
 import {
   MatchHighlights,
   computeMatchHighlights,
+  computeTurnLog,
 } from './game/highlights';
 import { PUZZLES, getPuzzleMission } from './game/puzzles';
 import {
@@ -2710,6 +2711,20 @@ export default function App() {
           gauntletTotal={GAUNTLET_STAGES.length}
           reserveUltBonus={reserveUltBonus}
           coachExecute={coachStep === 'execute'}
+          replayPlayerSkills={
+            isReplaying
+              ? simRef.current.matchReplayHistory
+                  .find((rec) => rec.turn === replayTurnNumber)
+                  ?.playerActions.map((a) => a.skillId) ?? []
+              : []
+          }
+          replayEnemySkills={
+            isReplaying
+              ? simRef.current.matchReplayHistory
+                  .find((rec) => rec.turn === replayTurnNumber)
+                  ?.enemyActions.map((a) => a.skillId) ?? []
+              : []
+          }
         />
       )}
 
@@ -2793,6 +2808,7 @@ export default function App() {
           hasReplay={hasLastReplay}
           onReplay={() => startReplay('gameover')}
           highlights={matchHighlights}
+          turnLog={computeTurnLog(simRef.current.matchReplayHistory)}
           onReplayFromTurn={(turnIndex) =>
             startReplay('gameover', turnIndex)
           }

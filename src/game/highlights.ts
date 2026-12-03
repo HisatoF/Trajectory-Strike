@@ -1,4 +1,4 @@
-import { ActorSide, CombatEvent } from './types';
+import { ActorSide, CombatEvent, SkillId } from './types';
 
 /**
  * 対戦の振り返り用ハイライト。
@@ -66,4 +66,61 @@ export function computeMatchHighlights(history: TurnEventLog[]): MatchHighlights
   });
 
   return { maxDamage, parries, parryCount: parries.length };
+}
+
+/** 振り返り（全ターン一覧）の1行 */
+export interface TurnLogEntry {
+  turnIndex: number;
+  turn: number;
+  playerSkills: SkillId[];
+  enemySkills: SkillId[];
+  playerHpStart: number;
+  playerHpEnd: number;
+  enemyHpStart: number;
+  enemyHpEnd: number;
+  /** このターンに相手へ与えたダメージ（HP差分） */
+  damageToEnemy: number;
+  /** このターンに自分が受けたダメージ（HP差分） */
+  damageToPlayer: number;
+  parry: boolean;
+  /** 対戦通算の最大単発ダメージが出たターンか */
+  hasMaxDamage: boolean;
+}
+
+type TurnRecordLike = {
+  turn: number;
+  result: {
+    events: CombatEvent[];
+    frames: { player: { hp: number }; enemy: { hp: number } }[];
+    finalPlayer: { hp: number };
+    finalEnemy: { hp: number };
+  };
+  playerActions: { skillId: SkillId }[];
+  enemyActions: { skillId: SkillId }[];
+};
+
+/** 対戦の全ターンを、両者の手・HPの増減・見どころつきで一覧にする */
+export function computeTurnLog(history: TurnRecordLike[]): TurnLogEntry[] {
+  const { maxDamage } = computeMatchHighlights(history);
+  return history.map((rec, turnIndex) => {
+    const first = rec.result.frames[0];
+    const playerHpStart = Math.round(first?.player.hp ?? rec.result.finalPlayer.hp);
+    const enemyHpStart = Math.round(first?.enemy.hp ?? rec.result.finalEnemy.hp);
+    const playerHpEnd = Math.round(rec.result.finalPlayer.hp);
+    const enemyHpEnd = Math.round(rec.result.finalEnemy.hp);
+    return {
+      turnIndex,
+      turn: rec.turn,
+      playerSkills: rec.playerActions.map((a) => a.skillId),
+      enemySkills: rec.enemyActions.map((a) => a.skillId),
+      playerHpStart,
+      playerHpEnd,
+      enemyHpStart,
+      enemyHpEnd,
+      damageToEnemy: Math.max(0, enemyHpStart - enemyHpEnd),
+      damageToPlayer: Math.max(0, playerHpStart - playerHpEnd),
+      parry: rec.result.events.some((ev) => ev.kind === 'parry'),
+      hasMaxDamage: maxDamage !== null && maxDamage.turnIndex === turnIndex,
+    };
+  });
 }

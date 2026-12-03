@@ -14,10 +14,11 @@ import {
   OpponentMode,
   PlottedAction,
   PuzzleDef,
+  SkillId,
   TurnPhase,
   UltSkillId,
 } from '../game/types';
-import { Hand, Hourglass, Play, Pointer, Spline, Trash2, Undo2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Hand, Hourglass, Play, Pointer, Spline, Square, Trash2, Undo2 } from 'lucide-react';
 import { SkillIcon } from './SkillIcon';
 
 interface BattleHudProps {
@@ -80,6 +81,9 @@ interface BattleHudProps {
   reserveUltBonus?: number;
   /** 初回ガイドで「実行」を指し示す */
   coachExecute?: boolean;
+  /** リプレイ中のターンで両者が使った技 */
+  replayPlayerSkills?: SkillId[];
+  replayEnemySkills?: SkillId[];
 }
 
 export const BattleHud: React.FC<BattleHudProps> = ({
@@ -130,6 +134,8 @@ export const BattleHud: React.FC<BattleHudProps> = ({
   gauntletTotal = 3,
   reserveUltBonus = 0,
   coachExecute = false,
+  replayPlayerSkills = [],
+  replayEnemySkills = [],
 }) => {
   // 何も描かずに「実行」を押すとターンを丸ごと失うため、0手のときだけ二度押しで確定する
   const [confirmEmptyExecute, setConfirmEmptyExecute] = useState(false);
@@ -371,7 +377,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                   · {plotTimerSeconds}s
                 </span>
               )}
-              {!activePuzzle && turn >= 4 && (
+              {!activePuzzle && (isReplaying && replayTurnNumber !== null ? replayTurnNumber : turn) >= 4 && (
                 <span className="text-xs sm:text-[11px] font-bold text-danger" title="外周縮小">
                   · 縮小
                 </span>
@@ -381,7 +387,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
             <div className="text-xs sm:text-[11px] text-slate-400 truncate max-w-full land:whitespace-normal">
               {activePuzzle ? (
                 <span className="text-chrono-soft/90">{activePuzzle.hint}</span>
-              ) : opponentMode === 'dummy' ? (
+              ) : isReplaying ? null : opponentMode === 'dummy' ? (
                 <span>相手: 直進ダミー</span>
               ) : (
                 // 相手の読み: 文字ではなく技アイコンで（前回の手順 or 装備）＋敵ULTゲージ
@@ -430,91 +436,128 @@ export const BattleHud: React.FC<BattleHudProps> = ({
         </div>
       </div>
 
-      {/* Replay controls: speed change + turn seek (頭出し) */}
-      {isReplaying && (
-        <div
-          className="w-full max-w-5xl mx-auto pointer-events-auto"
-          data-replay-controls="true"
-        >
-          <div className="ks-panel-glass !border-chrono/40 shadow-2xl px-2.5 py-1.5 flex items-center gap-2 land:flex-wrap">
-            <button
-              type="button"
-              data-replay-prev-turn="true"
-              disabled={!onSeekReplayTurn || replayTurnNumbers.indexOf(replayTurnNumber ?? -1) <= 0}
-              onClick={() =>
-                onSeekReplayTurn?.(
-                  Math.max(0, replayTurnNumbers.indexOf(replayTurnNumber ?? -1) - 1)
-                )
-              }
-              className="ks-btn ks-btn-sm ks-btn-ghost font-bold"
-            >
-              ◀ 前のターン
-            </button>
-            <label className="flex items-center gap-1.5 text-[11px] text-slate-400 whitespace-nowrap">
-              ターン
-              <select
-                data-replay-turn-select="true"
-                aria-label="リプレイのターン頭出し"
-                value={Math.max(0, replayTurnNumbers.indexOf(replayTurnNumber ?? -1))}
-                disabled={!onSeekReplayTurn || replayTurnNumbers.length === 0}
-                onChange={(e) => onSeekReplayTurn?.(Number(e.target.value))}
-                className="min-h-[36px] rounded-[var(--radius-chip)] bg-board-900 border border-board-700 text-slate-100 font-mono-num text-xs px-1.5 cursor-pointer disabled:opacity-40"
-              >
-                {replayTurnNumbers.map((t, idx) => (
-                  <option key={t} value={idx}>
-                    TURN {t}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              data-replay-next-turn="true"
-              disabled={
-                !onSeekReplayTurn ||
-                replayTurnNumbers.indexOf(replayTurnNumber ?? -1) >=
-                  replayTurnNumbers.length - 1
-              }
-              onClick={() =>
-                onSeekReplayTurn?.(
-                  Math.min(
-                    replayTurnNumbers.length - 1,
-                    replayTurnNumbers.indexOf(replayTurnNumber ?? -1) + 1
-                  )
-                )
-              }
-              className="ks-btn ks-btn-sm ks-btn-ghost font-bold"
-            >
-              次のターン ▶
-            </button>
-            <div
-              className="ks-seg ml-auto"
-              role="group"
-              aria-label="リプレイ再生速度"
-            >
-              {[0.5, 1, 2].map((speed) => (
-                <button
-                  key={speed}
-                  type="button"
-                  data-replay-speed={speed}
-                  aria-pressed={replaySpeed === speed}
-                  disabled={!onChangeReplaySpeed}
-                  onClick={() => onChangeReplaySpeed?.(speed)}
-                  className="ks-seg-item font-mono-num font-bold min-h-[36px]"
-                  data-tone="chrono"
-                >
-                  ×{speed}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
       </div>
 
       {/* BOTTOM TACTICAL DOCK: Resources (AP/INK) + Plotted Sequence + Equipped Icons + Controls
           横持ちでは盤の右に置き、親指が届く下端に寄せる */}
       <div ref={bottomHudRef} className="w-full max-w-5xl mx-auto pointer-events-auto land:w-[var(--hud-side)] land:shrink-0 land:mx-0 land:flex land:flex-col land:justify-end land:min-h-0 land:overflow-y-auto">
+        {isReplaying ? (
+          // リプレイ専用ドック: 全ターンのタイムライン（押すと頭出し）＋このターンの両者の手＋操作
+          <div
+            data-replay-controls="true"
+            className="ks-panel-glass !border-chrono/50 shadow-2xl px-3 py-3 flex flex-col gap-3"
+          >
+            <div className="flex items-end gap-1" role="group" aria-label="リプレイのターン頭出し">
+              {replayTurnNumbers.map((t, idx) => {
+                const cur = replayTurnNumbers.indexOf(replayTurnNumber ?? -1);
+                const fill =
+                  idx < cur ? 100 : idx === cur ? Math.min(100, (resolveTime / RESOLUTION_DURATION) * 100) : 0;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    data-replay-seek={idx}
+                    aria-label={`TURN ${t}`}
+                    aria-current={idx === cur || undefined}
+                    disabled={!onSeekReplayTurn}
+                    onClick={() => onSeekReplayTurn?.(idx)}
+                    className="flex-1 min-w-0 flex flex-col items-center gap-1"
+                  >
+                    <span className={`font-mono-num text-[11px] font-bold ${idx === cur ? 'text-chrono' : 'text-slate-400'}`}>
+                      {t}
+                    </span>
+                    <span className={`relative w-full h-2.5 rounded-full overflow-hidden ${idx === cur ? 'bg-board-600' : 'bg-board-700'}`}>
+                      <span className="absolute inset-y-0 left-0 bg-chrono" style={{ width: `${fill}%` }} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              {[
+                { ids: replayPlayerSkills, tone: 'p1' as const },
+                { ids: replayEnemySkills, tone: 'p2' as const },
+              ].map((side) => (
+                <div key={side.tone} className={`flex items-center gap-1 min-w-0 ${side.tone === 'p2' ? 'justify-end' : ''}`}>
+                  <span className={`w-1 h-7 rounded-full ${side.tone === 'p1' ? 'bg-p1' : 'bg-p2'}`} />
+                  {side.ids.length === 0 ? (
+                    <span className="text-xs text-slate-500 px-1">待機</span>
+                  ) : (
+                    side.ids.map((id, i) => (
+                      <span
+                        key={`${id}-${i}`}
+                        title={SKILLS[id].name}
+                        className="inline-flex w-8 h-8 items-center justify-center rounded-md bg-board-900/70 border border-board-600"
+                        style={{ color: SKILLS[id].accentColor }}
+                      >
+                        <SkillIcon skillId={id} className="w-5 h-5" />
+                      </span>
+                    ))
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-replay-prev-turn="true"
+                aria-label="前のターン"
+                disabled={!onSeekReplayTurn || replayTurnNumbers.indexOf(replayTurnNumber ?? -1) <= 0}
+                onClick={() =>
+                  onSeekReplayTurn?.(Math.max(0, replayTurnNumbers.indexOf(replayTurnNumber ?? -1) - 1))
+                }
+                className="ks-btn ks-btn-sm ks-btn-ghost min-h-[46px] min-w-[46px]"
+              >
+                <ChevronLeft aria-hidden="true" className="w-5 h-5" />
+              </button>
+              <div className="ks-seg flex-1" role="group" aria-label="リプレイ再生速度">
+                {[0.5, 1, 2].map((speed) => (
+                  <button
+                    key={speed}
+                    type="button"
+                    data-replay-speed={speed}
+                    aria-pressed={replaySpeed === speed}
+                    disabled={!onChangeReplaySpeed}
+                    onClick={() => onChangeReplaySpeed?.(speed)}
+                    className="ks-seg-item flex-1 font-mono-num font-bold min-h-[40px]"
+                    data-tone="chrono"
+                  >
+                    ×{speed}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                data-replay-next-turn="true"
+                aria-label="次のターン"
+                disabled={
+                  !onSeekReplayTurn ||
+                  replayTurnNumbers.indexOf(replayTurnNumber ?? -1) >= replayTurnNumbers.length - 1
+                }
+                onClick={() =>
+                  onSeekReplayTurn?.(
+                    Math.min(replayTurnNumbers.length - 1, replayTurnNumbers.indexOf(replayTurnNumber ?? -1) + 1)
+                  )
+                }
+                className="ks-btn ks-btn-sm ks-btn-ghost min-h-[46px] min-w-[46px]"
+              >
+                <ChevronRight aria-hidden="true" className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                data-execute="true"
+                onClick={onStopReplay}
+                aria-label="リプレイを終える"
+                className="ks-btn ks-btn-sm ks-btn-chrono-solid min-h-[46px] px-4 gap-1.5 font-bold"
+              >
+                <Square aria-hidden="true" className="w-4 h-4 fill-current" />
+                終了
+              </button>
+            </div>
+          </div>
+        ) : (
         <div
           className={`ks-panel-glass shadow-2xl px-2.5 py-2.5 sm:px-3.5 sm:py-2.5 flex flex-col gap-2.5 sm:gap-2 ${
             isP2Turn ? '!border-p2/50' : ''
@@ -834,6 +877,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
             </div>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeMatchHighlights } from './highlights';
+import { computeMatchHighlights, computeTurnLog } from './highlights';
 import { CombatEvent } from './types';
 
 function ev(partial: Partial<CombatEvent> & { id: string }): CombatEvent {
@@ -70,4 +70,40 @@ test('computeMatchHighlights returns empty highlights for no events', () => {
   assert.equal(highlights.maxDamage, null);
   assert.equal(highlights.parryCount, 0);
   assert.deepEqual(highlights.parries, []);
+});
+
+test('computeTurnLog lists every turn with both sides\' moves and HP changes', () => {
+  const unit = (hp: number) => ({ hp });
+  const log = computeTurnLog([
+    {
+      turn: 1,
+      result: {
+        events: [ev({ id: 'a', damage: 12, source: 'player', target: 'enemy' })],
+        frames: [{ player: unit(100), enemy: unit(100) }],
+        finalPlayer: unit(92),
+        finalEnemy: unit(88),
+      },
+      playerActions: [{ skillId: 'dash_slash' }, { skillId: 'meteor_trap' }],
+      enemyActions: [{ skillId: 'parry_stance' }],
+    },
+    {
+      turn: 2,
+      result: {
+        events: [ev({ id: 'b', kind: 'parry', damage: 0 })],
+        frames: [{ player: unit(92), enemy: unit(88) }],
+        finalPlayer: unit(92),
+        finalEnemy: unit(88),
+      },
+      playerActions: [],
+      enemyActions: [{ skillId: 'dash_slash' }],
+    },
+  ]);
+  assert.equal(log.length, 2);
+  assert.deepEqual(log[0].playerSkills, ['dash_slash', 'meteor_trap']);
+  assert.equal(log[0].damageToEnemy, 12);
+  assert.equal(log[0].damageToPlayer, 8);
+  assert.equal(log[0].hasMaxDamage, true);
+  assert.equal(log[1].parry, true);
+  assert.equal(log[1].damageToEnemy, 0);
+  assert.equal(log[1].hasMaxDamage, false);
 });

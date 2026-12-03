@@ -48,6 +48,7 @@ import {
   renderPlotScene,
   renderResolutionScene,
   renderTitleBackdrop,
+  setCanvasTextScale,
 } from './game/renderer';
 import {
   ANCHOR_NEAR_THRESHOLD,
@@ -1369,6 +1370,8 @@ export default function App() {
       canvas.width = Math.round(size * dpr);
       canvas.height = Math.round(size * dpr);
       simRef.current.canvasCssSize = size;
+      // 盤が小さい（スマホ）ほど盤上の文字を相対的に大きくし、画面上で約10px以上を保つ
+      setCanvasTextScale((ARENA_SIZE / size) * 0.95);
       simRef.current.plotDirty = true;
     };
 
@@ -2420,7 +2423,7 @@ export default function App() {
         className={`flex-1 min-h-0 flex items-center justify-center ${
           screenState === 'title'
             ? 'opacity-45'
-            : 'pt-[82px] sm:pt-[74px] pb-[108px] sm:pb-[104px] px-2 land:!pt-[max(0.5rem,env(safe-area-inset-top))] land:!pb-[max(0.5rem,env(safe-area-inset-bottom))] land:!px-[calc(var(--hud-side)+1.25rem+max(env(safe-area-inset-left),env(safe-area-inset-right)))]'
+            : 'pt-[calc(var(--hud-top,82px)+6px)] pb-[calc(var(--hud-bottom,108px)+6px)] px-1 sm:px-2 land:!pt-[max(0.5rem,env(safe-area-inset-top))] land:!pb-[max(0.5rem,env(safe-area-inset-bottom))] land:!px-[calc(var(--hud-side)+1.25rem+max(env(safe-area-inset-left),env(safe-area-inset-right)))]'
         }`}
       >
         <canvas

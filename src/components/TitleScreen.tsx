@@ -184,17 +184,17 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         }`}
       >
         <div
-          className="w-8 h-8 sm:w-10 sm:h-10 rounded-[var(--radius-chip)] flex items-center justify-center shrink-0 border"
+          className="w-10 h-10 rounded-[var(--radius-chip)] flex items-center justify-center shrink-0 border"
           style={{
             borderColor: `${sk.accentColor}70`,
             color: sk.accentColor,
             backgroundColor: PALETTE.board[900],
           }}
         >
-          <SkillIcon skillId={skillId} className="w-4 h-4 sm:w-5 sm:h-5" />
+          <SkillIcon skillId={skillId} className="w-5 h-5" />
         </div>
         <div className="min-w-0 w-full sm:flex-1">
-          <div className="flex items-center justify-center sm:justify-start gap-1.5 text-[10px] sm:text-[11px] text-slate-400">
+          <div className="flex items-center justify-center sm:justify-start gap-1.5 text-xs sm:text-[11px] text-slate-400">
             <span style={{ color: sk.accentColor }} className="font-bold whitespace-nowrap">
               <span className="sm:hidden">{mobileSlotLabel}</span>
               <span className="hidden sm:inline">{slotLabel}</span>
@@ -202,7 +202,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <span aria-hidden="true" className="hidden sm:inline">·</span>
             <span className="hidden sm:inline truncate">{gestureText}</span>
           </div>
-          <div className="font-bold text-[11.5px] sm:text-sm text-slate-100 truncate mt-0.5">
+          <div className="font-bold text-sm max-[359px]:text-xs text-slate-100 truncate mt-0.5">
             <span className="sm:hidden">{sk.shortName}</span>
             <span className="hidden sm:inline">
               {sk.name.replace(/^ULT:\s*/, '')}
@@ -242,7 +242,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         <div className="w-full max-w-5xl mt-auto flex flex-col items-center text-center shrink-0">
           <svg
             viewBox="0 0 360 66"
-            className="w-44 sm:w-64 land:!w-36 h-auto"
+            className="w-56 sm:w-64 land:!w-36 h-auto"
             role="img"
             aria-label="軌跡デュエル KISEKI DUEL"
           >
@@ -292,7 +292,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </svg>
           <p
             data-tagline="true"
-            className="mt-1 text-[11px] sm:text-xs tracking-[0.2em] text-slate-400 land:hidden"
+            className="mt-1 text-xs tracking-[0.2em] text-slate-400 land:hidden"
           >
             読み、描き、同時に放つ。
           </p>
@@ -303,7 +303,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           {/* 1. Compact Match Settings Bar */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pb-3 border-b border-board-700/90">
             <div
-              className="ks-seg !grid grid-cols-5 sm:!flex sm:flex-nowrap p-1 sm:gap-1"
+              className="ks-seg !grid grid-cols-3 gap-1 sm:!flex sm:flex-nowrap p-1"
               role="group"
               aria-label="対戦モード選択"
             >
@@ -318,10 +318,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     data-tone={opt.id === 'local_pvp' ? 'p2' : undefined}
                     title={modeLocked ? '課題クリアで解放' : undefined}
                     onClick={() => onChangeOpponentMode(opt.id)}
-                    className="ks-seg-item relative min-w-0 px-1 sm:px-3 text-[11px] sm:text-xs shrink-0 inline-flex items-center justify-center gap-1"
+                    className="ks-seg-item min-w-0 px-1.5 sm:px-3 text-[13px] sm:text-xs shrink-0 inline-flex items-center justify-center gap-1"
                   >
                     {modeLocked && (
-                      <LockMark className="absolute top-1 right-1 !w-2.5 !h-2.5 sm:static sm:!w-3 sm:!h-3" />
+                      <LockMark />
                     )}
                     <span className="sm:hidden">{opt.mobileLabel}</span>
                     <span className="hidden sm:inline">{opt.label}</span>
@@ -407,7 +407,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   : '装備中のスキル（枠を押して入替）'}
               </span>
               {!hasMoveSkill ? (
-                <span className="text-[11px] font-medium text-chrono">
+                <span className="text-xs sm:text-[11px] font-medium text-chrono">
                   ※移動技なし（位置取りに注意）
                 </span>
               ) : (
@@ -501,7 +501,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     }`}
                   >
                     <div
-                      className="w-8 h-8 rounded-[var(--radius-chip)] flex items-center justify-center shrink-0 border"
+                      className="w-10 h-10 sm:w-8 sm:h-8 rounded-[var(--radius-chip)] flex items-center justify-center shrink-0 border"
                       style={{
                         borderColor: selected
                           ? sk.accentColor
@@ -510,16 +510,16 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                         backgroundColor: PALETTE.board[900],
                       }}
                     >
-                      <SkillIcon skillId={id} className="w-[18px] h-[18px]" />
+                      <SkillIcon skillId={id} className="w-5 h-5 sm:w-[18px] sm:h-[18px]" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-xs sm:text-[13px] text-slate-100 truncate">
+                      <div className="font-bold text-[15px] max-[359px]:text-[13px] sm:text-[13px] text-slate-100 truncate">
                         <span className="sm:hidden">{sk.shortName}</span>
                         <span className="hidden sm:inline">
                           {sk.name.replace(/^ULT:\s*/, '')}
                         </span>
                       </div>
-                      <div className="text-[10.5px] sm:text-[11px] text-slate-400 truncate mt-0.5">
+                      <div className="text-xs sm:text-[11px] text-slate-400 truncate mt-0.5">
                         {locked ? (
                           <span className="inline-flex items-center gap-1">
                             <LockMark /> 課題クリアで解放
@@ -627,7 +627,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 );
               })}
             </div>
-            <p className="text-[11px] text-slate-400 truncate">
+            <p className="text-xs sm:text-[11px] text-slate-400 truncate">
               {allPuzzlesCleared ? (
                 <span className="text-clear-soft">全課題クリア！ 番号を押すと再挑戦できます</span>
               ) : (
@@ -640,7 +640,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               )}
             </p>
 
-            <details className="group text-[11px] leading-snug" data-unlock-list="true">
+            <details className="group text-xs sm:text-[11px] leading-snug" data-unlock-list="true">
               <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 font-bold text-slate-300 hover:text-white rounded">
                 <span
                   aria-hidden="true"
@@ -675,7 +675,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </details>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-bold text-slate-300 mr-1">
+              <span className="text-xs sm:text-[11px] font-bold text-slate-300 mr-1">
                 スキン（自機カラー）
               </span>
               {ALL_SKIN_IDS.map((skinId) => {

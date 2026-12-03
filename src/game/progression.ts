@@ -1,3 +1,4 @@
+import { PUZZLES } from './puzzles';
 import { OpponentMode, UltSkillId } from './types';
 
 /**
@@ -46,7 +47,7 @@ export const SKINS: Record<SkinId, SkinDef> = {
     name: '虚空ファントム',
     color: '#A78BFA',
     darkColor: '#6D28D9',
-    unlockHint: '課題を全てクリアで解放',
+    unlockHint: `課題を全${PUZZLES.length}問クリアで解放`,
   },
 };
 
@@ -134,9 +135,8 @@ export function isSkinUnlocked(
 ): boolean {
   if (skinId === 'azure') return true;
   if (skinId === 'gold_champion') return progress.gauntletCleared;
-  // void_phantom: 課題を全てクリア
-  const puzzleIds = Object.keys(PUZZLE_ULT_UNLOCKS);
-  return puzzleIds.every((id) => progress.clearedPuzzleIds.includes(id));
+  // void_phantom: 通常課題（全12問、週替わりは除く）を全てクリア
+  return PUZZLES.every((p) => progress.clearedPuzzleIds.includes(p.id));
 }
 
 export function getSelectedSkin(progress: ProgressState): SkinDef {

@@ -8,8 +8,18 @@ import {
   rechainPlottedActions,
 } from './math';
 import { createInitialUnits, simulateTurn } from './engine';
-import { generateCpuActions, getCpuPresetForMode, getGauntletStageConfig } from './ai';
-import { PUZZLES } from './puzzles';
+import {
+  GAUNTLET_STAGES,
+  generateCpuActions,
+  getCpuPresetForMode,
+  getGauntletStageConfig,
+} from './ai';
+import {
+  PUZZLES,
+  WEEKLY_PUZZLE_COUNT,
+  generateWeeklyPuzzles,
+  getWeeklySeed,
+} from './puzzles';
 import {
   DEFAULT_ENEMY_LOADOUT,
   MAX_AP,
@@ -1552,3 +1562,281 @@ test('clashed or intercepted ult_cross_slash activates rift only along traveled 
 });
 
 
+
+test('content volume: 12 puzzles and 7 gauntlet stages are registered', () => {
+  assert.ok(PUZZLES.length >= 10, `expected >=10 puzzles, got ${PUZZLES.length}`);
+  assert.equal(PUZZLES.length, 12);
+  assert.equal(new Set(PUZZLES.map((p) => p.id)).size, PUZZLES.length);
+  assert.ok(
+    GAUNTLET_STAGES.length >= 5,
+    `expected >=5 gauntlet stages, got ${GAUNTLET_STAGES.length}`
+  );
+  assert.equal(GAUNTLET_STAGES.length, 7);
+  assert.deepEqual(
+    GAUNTLET_STAGES.map((s) => s.stage),
+    [1, 2, 3, 4, 5, 6, 7]
+  );
+  const last = getGauntletStageConfig(7);
+  assert.equal(last.difficulty, 'hard');
+  assert.equal(last.enemyHp, 100);
+  // Out-of-range stages still clamp to the final stage
+  assert.equal(getGauntletStageConfig(99).stage, 7);
+});
+
+test('puzzles 4-6 are 1-turn solvable (ranged pierce / boomerang / gravity + dash)', () => {
+  // Puzzle 4: slash_wave cannot be parried
+  const pz4 = PUZZLES[3];
+  const pz4Wave = buildSwipeAction({
+    id: 'pz4_p1',
+    skillId: 'slash_wave',
+    rawPoints: [
+      { x: pz4.playerStart.x, y: pz4.playerStart.y },
+      { x: pz4.enemyStart.x, y: pz4.enemyStart.y },
+    ],
+    startTime: 0,
+    remainingInk: MAX_INK,
+  })!;
+  const res4 = simulateTurn({
+    turn: 1,
+    playerStart: pz4.playerStart,
+    enemyStart: pz4.enemyStart,
+    playerActions: [pz4Wave],
+    enemyActions: pz4.enemyActions,
+  });
+  assert.ok(res4.finalEnemy.hp <= 0 && res4.finalPlayer.hp > 0);
+
+  // Puzzle 5: boomerang hits 12 outbound + 14 returning past the parrying enemy
+  const pz5 = PUZZLES[4];
+  const pz5Boom = buildSwipeAction({
+    id: 'pz5_p1',
+    skillId: 'boomerang_blade',
+    rawPoints: [
+      { x: pz5.playerStart.x, y: pz5.playerStart.y },
+      { x: pz5.enemyStart.x, y: pz5.enemyStart.y - 45 },
+    ],
+    startTime: 0,
+    remainingInk: MAX_INK,
+  })!;
+  const res5 = simulateTurn({
+    turn: 1,
+    playerStart: pz5.playerStart,
+    enemyStart: pz5.enemyStart,
+    playerActions: [pz5Boom],
+    enemyActions: pz5.enemyActions,
+  });
+  assert.ok(res5.finalEnemy.hp <= 0 && res5.finalPlayer.hp > 0);
+
+  // Puzzle 6: gravity_well (10, ignores parry) + dash_slash after the parry expires (+0.8s)
+  const pz6 = PUZZLES[5];
+  const pz6Well = buildTapAction({
+    id: 'pz6_p1',
+    skillId: 'gravity_well',
+    target: { x: pz6.enemyStart.x, y: pz6.enemyStart.y },
+    startTime: 0,
+  })!;
+  const pz6Dash = buildSwipeAction({
+    id: 'pz6_p2',
+    skillId: 'dash_slash',
+    rawPoints: [
+      { x: pz6.playerStart.x, y: pz6.playerStart.y },
+      { x: pz6.enemyStart.x, y: pz6.enemyStart.y },
+    ],
+    startTime: pz6Well.timelineAdvance + 0.55,
+    waitBefore: 0.55,
+    remainingInk: MAX_INK,
+  })!;
+  const res6 = simulateTurn({
+    turn: 1,
+    playerStart: pz6.playerStart,
+    enemyStart: pz6.enemyStart,
+    playerActions: [pz6Well, pz6Dash],
+    enemyActions: pz6.enemyActions,
+  });
+  assert.ok(res6.finalEnemy.hp <= 0 && res6.finalPlayer.hp > 0);
+});
+
+test('puzzles 7-9 are 1-turn solvable (smoke decoy / hook + dash / mirage bait)', () => {
+  // Puzzle 7: step aside + smoke_decoy at the dash endpoint intercepts it
+  const pz7 = PUZZLES[6];
+  const pz7Step = buildSwipeAction({
+    id: 'pz7_p1',
+    skillId: 'step_evade',
+    rawPoints: [
+      { x: pz7.playerStart.x, y: pz7.playerStart.y },
+      { x: pz7.playerStart.x + 80, y: pz7.playerStart.y },
+    ],
+    startTime: 0,
+    remainingInk: MAX_INK,
+  })!;
+  const pz7Decoy = buildTapAction({
+    id: 'pz7_p2',
+    skillId: 'smoke_decoy',
+    target: { x: pz7.playerStart.x, y: pz7.playerStart.y },
+    startTime: pz7Step.timelineAdvance,
+  })!;
+  const res7 = simulateTurn({
+    turn: 1,
+    playerStart: pz7.playerStart,
+    enemyStart: pz7.enemyStart,
+    playerActions: [pz7Step, pz7Decoy],
+    enemyActions: pz7.enemyActions,
+  });
+  assert.ok(res7.finalEnemy.hp <= 0 && res7.finalPlayer.hp > 0);
+
+  // Puzzle 8: anchor_hook (10 + pull, unparryable) + dash_slash along the same line
+  const pz8 = PUZZLES[7];
+  const pz8Hook = buildSwipeAction({
+    id: 'pz8_p1',
+    skillId: 'anchor_hook',
+    rawPoints: [
+      { x: pz8.playerStart.x, y: pz8.playerStart.y },
+      { x: pz8.enemyStart.x, y: pz8.enemyStart.y },
+    ],
+    startTime: 0,
+    remainingInk: MAX_INK,
+  })!;
+  const pz8Dash = buildSwipeAction({
+    id: 'pz8_p2',
+    skillId: 'dash_slash',
+    rawPoints: [
+      { x: pz8.playerStart.x, y: pz8.playerStart.y },
+      { x: pz8.enemyStart.x, y: pz8.enemyStart.y },
+    ],
+    startTime: pz8Hook.timelineAdvance,
+    remainingInk: MAX_INK,
+  })!;
+  const res8 = simulateTurn({
+    turn: 1,
+    playerStart: pz8.playerStart,
+    enemyStart: pz8.enemyStart,
+    playerActions: [pz8Hook, pz8Dash],
+    enemyActions: pz8.enemyActions,
+  });
+  assert.ok(res8.finalEnemy.hp <= 0 && res8.finalPlayer.hp > 0);
+
+  // Puzzle 9: mirage_step decoy eats the dash, then a delayed dash_slash hits the stopped enemy
+  const pz9 = PUZZLES[8];
+  const pz9Mirage = buildSwipeAction({
+    id: 'pz9_p1',
+    skillId: 'mirage_step',
+    rawPoints: [
+      { x: pz9.playerStart.x, y: pz9.playerStart.y },
+      { x: pz9.playerStart.x + 80, y: pz9.playerStart.y },
+    ],
+    startTime: 0,
+    remainingInk: MAX_INK,
+  })!;
+  const pz9Dash = buildSwipeAction({
+    id: 'pz9_p2',
+    skillId: 'dash_slash',
+    rawPoints: [
+      { x: pz9.playerStart.x + 80, y: pz9.playerStart.y },
+      { x: pz9.playerStart.x, y: pz9.playerStart.y },
+    ],
+    startTime: pz9Mirage.timelineAdvance + 0.45,
+    waitBefore: 0.45,
+    remainingInk: MAX_INK,
+  })!;
+  const res9 = simulateTurn({
+    turn: 1,
+    playerStart: pz9.playerStart,
+    enemyStart: pz9.enemyStart,
+    playerActions: [pz9Mirage, pz9Dash],
+    enemyActions: pz9.enemyActions,
+  });
+  assert.ok(res9.finalEnemy.hp <= 0 && res9.finalPlayer.hp > 0);
+});
+
+test('puzzles 10-12 are 1-turn solvable with their charged ULTs', () => {
+  // Puzzle 10: ult_arc_nova (40) — explosions cannot be parried
+  const pz10 = PUZZLES[9];
+  const pz10Ult = buildTapAction({
+    id: 'pz10_p1',
+    skillId: 'ult_arc_nova',
+    target: { x: pz10.enemyStart.x, y: pz10.enemyStart.y },
+    startTime: 0,
+  })!;
+  const res10 = simulateTurn({
+    turn: 1,
+    playerStart: pz10.playerStart,
+    enemyStart: pz10.enemyStart,
+    playerActions: [pz10Ult],
+    enemyActions: pz10.enemyActions,
+  });
+  assert.ok(res10.finalEnemy.hp <= 0 && res10.finalPlayer.hp > 0);
+
+  // Puzzle 11: ult_twin_phantom shatters the shield and kills (20 + 22)
+  const pz11 = PUZZLES[10];
+  const pz11Ult = buildSwipeAction({
+    id: 'pz11_p1',
+    skillId: 'ult_twin_phantom',
+    rawPoints: [
+      { x: pz11.playerStart.x, y: pz11.playerStart.y },
+      { x: pz11.enemyStart.x, y: pz11.enemyStart.y },
+    ],
+    startTime: 0,
+    remainingInk: MAX_INK,
+  })!;
+  const res11 = simulateTurn({
+    turn: 1,
+    playerStart: pz11.playerStart,
+    enemyStart: pz11.enemyStart,
+    playerActions: [pz11Ult],
+    enemyActions: pz11.enemyActions,
+  });
+  assert.ok(res11.events.some((e) => e.kind === 'shield_break'));
+  assert.ok(res11.finalEnemy.hp <= 0 && res11.finalPlayer.hp > 0);
+
+  // Puzzle 12: ult_gravity_collapse on the dash path pulls the enemy back (14 + 28)
+  const pz12 = PUZZLES[11];
+  const pz12Ult = buildTapAction({
+    id: 'pz12_p1',
+    skillId: 'ult_gravity_collapse',
+    target: {
+      x: pz12.enemyStart.x,
+      y: (pz12.enemyStart.y + pz12.playerStart.y) / 2,
+    },
+    startTime: 0,
+  })!;
+  const res12 = simulateTurn({
+    turn: 1,
+    playerStart: pz12.playerStart,
+    enemyStart: pz12.enemyStart,
+    playerActions: [pz12Ult],
+    enemyActions: pz12.enemyActions,
+  });
+  assert.ok(res12.finalEnemy.hp <= 0 && res12.finalPlayer.hp > 0);
+});
+
+test('weekly puzzles are deterministic per seed and rotate with the seed', () => {
+  // ISO week seed: 2026-12-03 (Thu) belongs to week 49 of 2026
+  assert.equal(getWeeklySeed(new Date(2026, 11, 3)), 202649);
+  // Sunday of the same ISO week shares the seed; the next Monday does not
+  assert.equal(getWeeklySeed(new Date(2026, 11, 6)), 202649);
+  assert.equal(getWeeklySeed(new Date(2026, 11, 7)), 202650);
+
+  const a = generateWeeklyPuzzles(202649);
+  const b = generateWeeklyPuzzles(202649);
+  assert.equal(a.length, WEEKLY_PUZZLE_COUNT);
+  assert.deepEqual(
+    a.map((p) => p.id),
+    b.map((p) => p.id)
+  );
+  // Weekly entries are rebranded clones of registered puzzles, all distinct
+  assert.ok(a.every((p) => p.id.startsWith('weekly_202649_')));
+  assert.equal(new Set(a.map((p) => p.id)).size, a.length);
+  assert.ok(
+    a.every((p) =>
+      PUZZLES.some((base) => p.id === `weekly_202649_${base.id}`)
+    )
+  );
+  // A different week yields a different selection and/or order
+  const c = generateWeeklyPuzzles(202650);
+  assert.notDeepEqual(
+    c.map((p) => p.id),
+    a.map((p) => p.id)
+  );
+  // Returned puzzles are deep copies: mutating one must not corrupt PUZZLES
+  a[0].enemyStart.hp = -999;
+  assert.ok(PUZZLES.every((p) => p.enemyStart.hp > 0));
+});

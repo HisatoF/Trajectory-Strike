@@ -1,4 +1,5 @@
 import React from 'react';
+import { MatchHighlights } from '../game/highlights';
 import { MatchStats, PuzzleDef } from '../game/types';
 
 interface PauseModalProps {
@@ -182,6 +183,10 @@ interface GameOverModalProps {
   isLocalPvp?: boolean;
   hasReplay?: boolean;
   onReplay?: () => void;
+  /** ターンごとの CombatEvent ログから集計したハイライト */
+  highlights?: MatchHighlights | null;
+  /** ハイライトのターンからリプレイを頭出し再生する */
+  onReplayFromTurn?: (turnIndex: number) => void;
   onPlayAgain: () => void;
   onBackToTitle: () => void;
 }
@@ -193,6 +198,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   isLocalPvp = false,
   hasReplay = false,
   onReplay,
+  highlights = null,
+  onReplayFromTurn,
   onPlayAgain,
   onBackToTitle,
 }) => {
@@ -291,6 +298,70 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             </div>
           </div>
         </div>
+
+        {highlights && (highlights.maxDamage || highlights.parryCount > 0) && (
+          <div
+            className="bg-slate-900 border border-slate-800 rounded-xl p-3 mb-6"
+            data-match-highlights="true"
+          >
+            <div className="text-[11px] text-slate-400 mb-2">
+              ハイライト — 対戦の振り返り
+            </div>
+            {highlights.maxDamage && (
+              <div className="flex items-center justify-between gap-2 py-1">
+                <div className="text-xs sm:text-sm text-slate-200 min-w-0">
+                  <span className="font-bold text-rose-300">最大ダメージ</span>{' '}
+                  <span className="font-mono-num font-bold">
+                    {highlights.maxDamage.damage}
+                  </span>{' '}
+                  <span className="text-slate-400">
+                    TURN {highlights.maxDamage.turn}
+                    {highlights.maxDamage.label
+                      ? ` · ${highlights.maxDamage.label}`
+                      : ''}
+                  </span>
+                </div>
+                {onReplayFromTurn && (
+                  <button
+                    type="button"
+                    data-highlight-replay="max-damage"
+                    onClick={() =>
+                      onReplayFromTurn(highlights.maxDamage!.turnIndex)
+                    }
+                    className="shrink-0 min-h-[36px] px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-400/50 text-amber-300 font-bold text-xs whitespace-nowrap cursor-pointer active:scale-[0.98] transition-transform duration-100"
+                  >
+                    このターンから再生
+                  </button>
+                )}
+              </div>
+            )}
+            {highlights.parryCount > 0 && (
+              <div className="py-1">
+                <div className="text-xs sm:text-sm text-slate-200">
+                  <span className="font-bold text-amber-300">パリィ成功</span>{' '}
+                  <span className="font-mono-num font-bold">
+                    {highlights.parryCount}回
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 mt-1.5">
+                  {highlights.parries.map((parry) => (
+                    <button
+                      key={parry.eventId}
+                      type="button"
+                      data-highlight-replay="parry"
+                      disabled={!onReplayFromTurn}
+                      onClick={() => onReplayFromTurn?.(parry.turnIndex)}
+                      className="min-h-[32px] px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-mono-num text-xs whitespace-nowrap cursor-pointer active:scale-[0.98] transition-transform duration-100 disabled:opacity-50"
+                    >
+                      TURN {parry.turn}
+                      {parry.label ? ` · ${parry.label}` : ''}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-col gap-2">
           <div className="flex flex-col sm:flex-row gap-2">

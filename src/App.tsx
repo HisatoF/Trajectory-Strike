@@ -17,6 +17,10 @@ import {
 } from './game/ai';
 import { soundEngine } from './game/audio';
 import { createInitialUnits, simulateTurn } from './game/engine';
+import {
+  MatchHighlights,
+  computeMatchHighlights,
+} from './game/highlights';
 import { PUZZLES, getPuzzleMission } from './game/puzzles';
 import {
   ProgressState,
@@ -224,6 +228,10 @@ export default function App() {
   const [isReplaying, setIsReplaying] = useState(false);
   const [replayTurnNumber, setReplayTurnNumber] = useState<number | null>(null);
   const [replayTotalTurns, setReplayTotalTurns] = useState(0);
+  const [replayTurns, setReplayTurns] = useState<number[]>([]);
+  const [replaySpeed, setReplaySpeed] = useState(1);
+  const [matchHighlights, setMatchHighlights] =
+    useState<MatchHighlights | null>(null);
   const [activePuzzleIndex, setActivePuzzleIndex] = useState<number | null>(
     null
   );
@@ -328,6 +336,7 @@ export default function App() {
     activeEnemyActions: PlottedAction[];
     matchReplayHistory: ResolvedTurnRecord[];
     replayIndex: number;
+    replaySpeed: number;
     isReplayMode: boolean;
     replayReturnTo: 'plot' | 'gameover' | 'puzzle' | 'survival';
     resolveElapsed: number;
@@ -382,6 +391,7 @@ export default function App() {
     activeEnemyActions: [],
     matchReplayHistory: [],
     replayIndex: 0,
+    replaySpeed: 1,
     isReplayMode: false,
     replayReturnTo: 'plot',
     resolveElapsed: 0,
@@ -556,6 +566,7 @@ export default function App() {
     setIsReplaying(false);
     setReplayTurnNumber(null);
     setReplayTotalTurns(0);
+    setReplayTurns([]);
     setTurn(1);
     setPhase('plot');
     setLocalPlotStage('p1_plot');
@@ -573,6 +584,7 @@ export default function App() {
     setPreviewTime(null);
     setPlotTimerSeconds(15);
     setMatchStats(null);
+    setMatchHighlights(null);
     setShowHelp(false);
     setScreenState('playing');
     soundEngine.playPlotPlace();
@@ -673,6 +685,7 @@ export default function App() {
       setIsReplaying(false);
       setReplayTurnNumber(null);
       setReplayTotalTurns(0);
+      setReplayTurns([]);
       setTurn(1);
       setPhase('plot');
       setLocalPlotStage('p1_plot');
@@ -690,6 +703,7 @@ export default function App() {
       setPreviewTime(null);
       setPlotTimerSeconds(15);
       setMatchStats(null);
+      setMatchHighlights(null);
       setShowHelp(false);
       setScreenState('playing');
       soundEngine.playPlotPlace();
@@ -786,6 +800,7 @@ export default function App() {
     setIsReplaying(false);
     setReplayTurnNumber(null);
     setReplayTotalTurns(0);
+    setReplayTurns([]);
     setTurn(1);
     setPhase('plot');
     setLocalPlotStage('p1_plot');
@@ -803,6 +818,7 @@ export default function App() {
     setPreviewTime(null);
     setPlotTimerSeconds(null);
     setMatchStats(null);
+    setMatchHighlights(null);
     setShowHelp(false);
     setScreenState('playing');
     soundEngine.playPlotPlace();
@@ -847,14 +863,21 @@ export default function App() {
   }, []);
 
   const startReplay = useCallback(
-    (returnTo: 'plot' | 'gameover' | 'puzzle' | 'survival') => {
+    (
+      returnTo: 'plot' | 'gameover' | 'puzzle' | 'survival',
+      fromTurnIndex = 0
+    ) => {
       const s = simRef.current;
       if (s.matchReplayHistory.length === 0) return;
       if (s.phase === 'resolving' && !s.isReplayMode) return;
 
-      const rec = s.matchReplayHistory[0];
+      const startIndex = Math.min(
+        Math.max(0, fromTurnIndex),
+        s.matchReplayHistory.length - 1
+      );
+      const rec = s.matchReplayHistory[startIndex];
       vfxRef.current.reset();
-      s.replayIndex = 0;
+      s.replayIndex = startIndex;
       s.isReplayMode = true;
       s.replayReturnTo = returnTo;
       s.activeTurnResult = rec.result;
@@ -875,6 +898,7 @@ export default function App() {
       setIsReplaying(true);
       setReplayTurnNumber(rec.turn);
       setReplayTotalTurns(s.matchReplayHistory.length);
+      setReplayTurns(s.matchReplayHistory.map((r) => r.turn));
       setPhase('resolving');
       setResolveTime(0);
       setPlayerHp(rec.result.frames[0]?.player.hp ?? s.playerUnit.hp);
@@ -885,6 +909,41 @@ export default function App() {
     },
     []
   );
+
+  /** リプレイ中、指定インデックスのターン先頭へ頭出しする */
+  const seekReplayTurn = useCallback((targetIndex: number) => {
+    const s = simRef.current;
+    if (!s.isReplayMode || s.matchReplayHistory.length === 0) return;
+    const idx = Math.min(
+      Math.max(0, targetIndex),
+      s.matchReplayHistory.length - 1
+    );
+    const rec = s.matchReplayHistory[idx];
+    vfxRef.current.reset();
+    s.replayIndex = idx;
+    s.activeTurnResult = rec.result;
+    s.activePlayerActions = rec.playerActions;
+    s.activeEnemyActions = rec.enemyActions;
+    s.resolveElapsed = 0;
+    s.triggeredEventIds.clear();
+    s.koTriggeredThisResolve = false;
+    s.finishBeatTimer = 0;
+    s.pendingWinner = null;
+    s.phase = 'resolving';
+
+    setReplayTurnNumber(rec.turn);
+    setResolveTime(0);
+    setPlayerHp(rec.result.frames[0]?.player.hp ?? s.playerUnit.hp);
+    setPlayerGhostHp(rec.result.frames[0]?.player.hp ?? s.playerUnit.hp);
+    setEnemyHp(rec.result.frames[0]?.enemy.hp ?? s.enemyUnit.hp);
+    setEnemyGhostHp(rec.result.frames[0]?.enemy.hp ?? s.enemyUnit.hp);
+  }, []);
+
+  /** リプレイ再生速度の変更（0.5 / 1 / 2）。次フレームから即時反映される */
+  const changeReplaySpeed = useCallback((speed: number) => {
+    simRef.current.replaySpeed = speed;
+    setReplaySpeed(speed);
+  }, []);
 
   const handleRestart = useCallback(() => {
     if (simRef.current.activePuzzle && activePuzzleIndex !== null) {
@@ -917,7 +976,9 @@ export default function App() {
     setIsReplaying(false);
     setReplayTurnNumber(null);
     setReplayTotalTurns(0);
+    setReplayTurns([]);
     setMatchStats(null);
+    setMatchHighlights(null);
     setShowHelp(false);
     setScreenState('title');
   }, [
@@ -1446,7 +1507,9 @@ export default function App() {
             });
           }
         } else if (s.phase === 'resolving' && s.activeTurnResult) {
-          vfx.update(dt);
+          // リプレイ中は再生速度を dt に掛けて反映する（通常再生は等倍）
+          const replayDt = s.isReplayMode ? dt * s.replaySpeed : dt;
+          vfx.update(replayDt);
           const result = s.activeTurnResult;
           const isLocalPvp = !s.activePuzzle && s.opponentMode === 'local_pvp';
           const renderTurn =
@@ -1455,7 +1518,7 @@ export default function App() {
               : s.turn;
 
           if (s.pendingWinner !== null) {
-            s.finishBeatTimer += dt;
+            s.finishBeatTimer += replayDt;
             const lastFrame = result.frames[result.frames.length - 1];
             renderResolutionScene({
               ctx,
@@ -1509,6 +1572,9 @@ export default function App() {
                 setPhase('plot');
                 setResolveTime(0);
                 setMatchStats({ ...s.stats });
+                setMatchHighlights(
+                  computeMatchHighlights(s.matchReplayHistory)
+                );
                 setScreenState('gameover');
               }
               s.pendingWinner = null;
@@ -1517,7 +1583,7 @@ export default function App() {
             if (vfx.hitstopTimer <= 0 && s.screenState === 'playing') {
               s.resolveElapsed = Math.min(
                 RESOLUTION_DURATION,
-                s.resolveElapsed + dt
+                s.resolveElapsed + replayDt
               );
             }
 
@@ -2476,6 +2542,10 @@ export default function App() {
             startReplay(activePuzzleObj ? 'puzzle' : 'plot')
           }
           onStopReplay={stopReplay}
+          replaySpeed={replaySpeed}
+          onChangeReplaySpeed={changeReplaySpeed}
+          replayTurnNumbers={replayTurns}
+          onSeekReplayTurn={seekReplayTurn}
           activePuzzle={activePuzzleObj}
           puzzleCount={PUZZLES.length}
           gauntletStage={gauntletStage}
@@ -2563,6 +2633,10 @@ export default function App() {
           isLocalPvp={isLocalPvp}
           hasReplay={hasLastReplay}
           onReplay={() => startReplay('gameover')}
+          highlights={matchHighlights}
+          onReplayFromTurn={(turnIndex) =>
+            startReplay('gameover', turnIndex)
+          }
           onPlayAgain={gauntletStage !== null ? startSurvival : startBattle}
           onBackToTitle={handleBackToTitle}
         />

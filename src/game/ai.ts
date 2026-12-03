@@ -76,6 +76,34 @@ export const GAUNTLET_STAGES: GauntletStageConfig[] = [
     difficulty: 'hard',
     enemyHp: 100,
   },
+  {
+    stage: 4,
+    label: 'STAGE 4 · 中級 速攻罠型・改',
+    mode: 'rush_trap',
+    difficulty: 'normal',
+    enemyHp: 100,
+  },
+  {
+    stage: 5,
+    label: 'STAGE 5 · 上級 迎撃盾型・改',
+    mode: 'counter_shield',
+    difficulty: 'hard',
+    enemyHp: 100,
+  },
+  {
+    stage: 6,
+    label: 'STAGE 6 · 上級 速攻罠型・改',
+    mode: 'rush_trap',
+    difficulty: 'hard',
+    enemyHp: 100,
+  },
+  {
+    stage: 7,
+    label: 'STAGE 7 · 上級 最終バランス型',
+    mode: 'tactical',
+    difficulty: 'hard',
+    enemyHp: 100,
+  },
 ];
 
 export function getGauntletStageConfig(stage: number): GauntletStageConfig {
@@ -83,7 +111,7 @@ export function getGauntletStageConfig(stage: number): GauntletStageConfig {
   return GAUNTLET_STAGES[idx];
 }
 
-function createSeededRng(seed: number) {
+export function createSeededRng(seed: number) {
   let s = seed >>> 0;
   return () => {
     s = (s * 1664525 + 1013904223) >>> 0;

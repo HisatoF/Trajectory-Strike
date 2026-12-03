@@ -195,6 +195,13 @@ function computeMatchBadges(params: {
   return Array.from(new Set(badges)).slice(0, 3);
 }
 
+/**
+ * 盤の外周の余白（ワールド座標）。アリーナ円の半径は265なので、600四方のうち
+ * 外側の余白を描画から外して、同じ画面幅でも盤とユニットを約1割大きく見せる。
+ */
+const VIEW_INSET = 28;
+const VIEW_SIZE = ARENA_SIZE - VIEW_INSET * 2;
+
 export default function App() {
   const initialAutostart = shouldAutostart();
 
@@ -1443,7 +1450,7 @@ export default function App() {
       canvas.height = Math.round(size * dpr);
       simRef.current.canvasCssSize = size;
       // 盤が小さい（スマホ）ほど盤上の文字を相対的に大きくし、画面上で約10px以上を保つ
-      setCanvasTextScale((ARENA_SIZE / size) * 0.95);
+      setCanvasTextScale((VIEW_SIZE / size) * 1.05);
       simRef.current.plotDirty = true;
     };
 
@@ -1500,8 +1507,8 @@ export default function App() {
 
       if (canvas && ctx) {
         const dpr = canvas.width / (s.canvasCssSize || 1);
-        const scale = (s.canvasCssSize / ARENA_SIZE) * dpr;
-        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        const scale = (s.canvasCssSize / VIEW_SIZE) * dpr;
+        ctx.setTransform(scale, 0, 0, scale, -VIEW_INSET * scale, -VIEW_INSET * scale);
 
         if (s.screenState === 'title') {
           titleElapsed += dt;
@@ -1952,8 +1959,8 @@ export default function App() {
     const canvas = canvasRef.current;
     if (!canvas) return { x: 300, y: 300 };
     const rect = canvas.getBoundingClientRect();
-    const x = ((clientX - rect.left) / (rect.width || 1)) * ARENA_SIZE;
-    const y = ((clientY - rect.top) / (rect.height || 1)) * ARENA_SIZE;
+    const x = VIEW_INSET + ((clientX - rect.left) / (rect.width || 1)) * VIEW_SIZE;
+    const y = VIEW_INSET + ((clientY - rect.top) / (rect.height || 1)) * VIEW_SIZE;
     return clampToArena({ x, y }, 8);
   };
 
@@ -2523,7 +2530,7 @@ export default function App() {
         className={`flex-1 min-h-0 flex items-center justify-center ${
           screenState === 'title'
             ? 'opacity-45'
-            : 'pt-[calc(var(--hud-top,82px)+6px)] pb-[calc(var(--hud-bottom,108px)+6px)] px-1 sm:px-2 land:!pt-[max(0.5rem,env(safe-area-inset-top))] land:!pb-[max(0.5rem,env(safe-area-inset-bottom))] land:!px-[calc(var(--hud-side)+1.25rem+max(env(safe-area-inset-left),env(safe-area-inset-right)))]'
+            : 'pt-[calc(var(--hud-top,82px)+4px)] pb-[calc(var(--hud-bottom,108px)+4px)] px-0 sm:px-2 land:!pt-[max(0.5rem,env(safe-area-inset-top))] land:!pb-[max(0.5rem,env(safe-area-inset-bottom))] land:!px-[calc(var(--hud-side)+1.25rem+max(env(safe-area-inset-left),env(safe-area-inset-right)))]'
         }`}
       >
         <canvas

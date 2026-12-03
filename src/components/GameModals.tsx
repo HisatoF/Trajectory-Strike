@@ -23,13 +23,14 @@ export const PauseModal: React.FC<PauseModalProps> = ({
 }) => {
   return (
     <div
-      className="fixed inset-0 z-30 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+      className="ks-backdrop items-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label="一時停止"
     >
-      <div className="w-full max-w-sm bg-[#0F172A] border border-slate-700 rounded-2xl p-6 shadow-2xl">
-        <h2 className="text-xl font-bold text-slate-100 mb-1">メニュー</h2>
+      <div className="ks-panel w-full max-w-sm p-6 animate-rise">
+        <div className="ks-eyebrow text-slate-500 mb-1">PAUSE</div>
+        <h2 className="text-xl font-bold font-display text-slate-100 mb-1">メニュー</h2>
         <p className="text-xs text-slate-400 mb-5">
           設定の変更や対戦のリスタートを行えます。
         </p>
@@ -38,14 +39,14 @@ export const PauseModal: React.FC<PauseModalProps> = ({
           <button
             type="button"
             onClick={onToggleMute}
-            className="min-h-[42px] py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 cursor-pointer"
+            className="ks-btn ks-btn-ghost ks-btn-sm !rounded-[var(--radius-control)] min-h-[42px]"
           >
             効果音: {muted ? 'OFF' : 'ON'}
           </button>
           <button
             type="button"
             onClick={onToggleTimer}
-            className="min-h-[42px] py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 cursor-pointer"
+            className="ks-btn ks-btn-ghost ks-btn-sm !rounded-[var(--radius-control)] min-h-[42px]"
           >
             制限時間: {timerEnabled ? '15秒' : 'なし'}
           </button>
@@ -55,21 +56,21 @@ export const PauseModal: React.FC<PauseModalProps> = ({
           <button
             type="button"
             onClick={onResume}
-            className="w-full min-h-[48px] py-3 px-4 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-sm cursor-pointer active:scale-[0.98] transition-transform duration-100"
+            className="ks-btn ks-btn-lg ks-btn-primary w-full"
           >
             対戦に戻る
           </button>
           <button
             type="button"
             onClick={onRestart}
-            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-medium text-sm cursor-pointer active:scale-[0.98] transition-transform duration-100"
+            className="ks-btn ks-btn-md ks-btn-secondary w-full"
           >
             最初からやり直す
           </button>
           <button
             type="button"
             onClick={onBackToTitle}
-            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-medium text-sm cursor-pointer active:scale-[0.98] transition-transform duration-100"
+            className="ks-btn ks-btn-md ks-btn-ghost w-full"
           >
             編成画面へ戻る
           </button>
@@ -86,21 +87,21 @@ interface HelpModalProps {
 export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
   return (
     <div
-      className="fixed inset-0 z-30 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="ks-backdrop items-end sm:items-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="ルールと衝突優先度"
     >
-      <div className="w-full sm:max-w-lg bg-[#0F172A] border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-2xl p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] max-h-[88dvh] overflow-y-auto shadow-2xl">
-        <div className="w-10 h-1 bg-slate-700 rounded-full mx-auto mb-2.5 sm:hidden" />
+      <div className="ks-sheet sm:max-w-lg p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] max-h-[88dvh] overflow-y-auto">
+        <div className="ks-grabber" />
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-base sm:text-lg font-bold text-slate-100">
+          <h2 className="text-base sm:text-lg font-bold font-display text-slate-100">
             自由空間バトルのルール
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 cursor-pointer active:scale-[0.98] transition-transform duration-100"
+            className="ks-btn ks-btn-secondary ks-btn-sm min-h-[40px] px-4"
           >
             閉じる
           </button>
@@ -108,27 +109,27 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
 
         <div className="space-y-2.5 sm:space-y-3.5 text-xs sm:text-sm text-slate-300 leading-snug sm:leading-relaxed">
           <div>
-            <h3 className="font-bold text-sky-400 mb-0.5">1. 誤爆ゼロの3大ジェスチャー（2技＋ULT）</h3>
+            <h3 className="font-bold text-p1 mb-0.5">1. 誤爆ゼロの3大ジェスチャー（2技＋ULT）</h3>
             <p>
               <strong>タップ＝タップ技（6種）</strong>、<strong>なぞる＝なぞる技（8種）</strong>、<strong>長押し＋なぞる（100%時）＝ULT（4種）</strong>が発動します。
             </p>
           </div>
           <div>
-            <h3 className="font-bold text-amber-300 mb-0.5">2. パリィの隙・状態＆空間干渉</h3>
+            <h3 className="font-bold text-chrono mb-0.5">2. パリィの隙・状態＆空間干渉</h3>
             <p>
               パリィ（0.65s）は<strong>近接突進のみ反撃</strong>（終了後0.3s隙あり）。衝撃波・重力・時間減速・フックなどの空間技はパリィを無視して位置や弾速を崩します。ステップ回避はすり抜け成功で<strong>ULT大幅増加＋次撃+8 DMG強化</strong>を得ます。
             </p>
           </div>
           <div>
-            <h3 className="font-bold text-purple-300 mb-0.5">3. ULT加速（温存ボーナス）＆ 盾制限</h3>
+            <h3 className="font-bold text-ult mb-0.5">3. ULT加速（温存ボーナス）＆ 盾制限</h3>
             <p>
               未使用AP（+6%/AP）と残インク（+1%/40）でULT獲得増加。エネ盾は自機から半径115以内のみ展開可能で、ULT突進系は盾を破壊します。
             </p>
           </div>
           <div>
-            <h3 className="font-bold text-rose-400 mb-0.5">4. 外周エリア縮小</h3>
+            <h3 className="font-bold text-danger mb-0.5">4. 外周エリア縮小</h3>
             <p>
-              4ターン目以降に安全地帯が縮小。ターン終了時に圏外だと <span className="font-mono-num font-bold text-rose-300">10 DMG</span> を受けます。
+              4ターン目以降に安全地帯が縮小。ターン終了時に圏外だと <span className="font-mono-num font-bold text-danger">10 DMG</span> を受けます。
             </p>
           </div>
         </div>
@@ -148,16 +149,16 @@ export const HandoffCurtain: React.FC<HandoffCurtainProps> = ({
 }) => {
   return (
     <div
-      className="fixed inset-0 z-30 bg-[#0B111B] flex items-center justify-center p-4"
+      className="fixed inset-0 z-30 bg-board-900 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label="2Pへの交代画面"
     >
-      <div className="w-full max-w-md bg-[#0F172A] border border-rose-500/50 rounded-2xl p-6 text-center shadow-2xl">
-        <div className="font-mono-num text-xs font-bold tracking-widest text-rose-400 mb-2">
+      <div className="ks-panel w-full max-w-md !border-p2/50 p-6 text-center animate-rise">
+        <div className="ks-eyebrow text-p2 mb-2">
           TURN {turn} · LOCAL 2P PASS &amp; PLAY
         </div>
-        <h2 className="text-2xl font-extrabold text-slate-100 mb-2">
+        <h2 className="text-2xl font-extrabold font-display text-slate-100 mb-2">
           2P（ROSE）のターン
         </h2>
         <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-6">
@@ -167,7 +168,7 @@ export const HandoffCurtain: React.FC<HandoffCurtainProps> = ({
           type="button"
           data-start-p2="true"
           onClick={onStartP2Plot}
-          className="w-full min-h-[48px] py-3.5 px-6 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-base transition-transform duration-100 active:scale-[0.98] cursor-pointer"
+          className="ks-btn ks-btn-lg ks-btn-p2 w-full text-base"
         >
           2P プロット開始
         </button>
@@ -238,29 +239,29 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
   const accentClass =
     isGauntletWin
-      ? 'text-emerald-400'
+      ? 'text-clear'
       : stats.winner === 'player'
-        ? 'text-sky-400'
+        ? 'text-p1'
         : stats.winner === 'draw'
-          ? 'text-amber-300'
-          : 'text-rose-400';
+          ? 'text-chrono'
+          : 'text-p2';
 
   return (
     <div
-      className="fixed inset-0 z-30 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="ks-backdrop items-end sm:items-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
-      <div className="w-full sm:max-w-md bg-[#0F172A] border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-h-[90dvh] overflow-y-auto shadow-2xl">
-        <div className="w-10 h-1 bg-slate-700 rounded-full mx-auto mb-3 sm:hidden" />
+      <div className="ks-sheet sm:max-w-md p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-h-[90dvh] overflow-y-auto">
+        <div className="ks-grabber" />
         <h2 className={`text-2xl font-extrabold font-display ${accentClass}`}>
           {title}
         </h2>
         <p className="text-xs sm:text-sm text-slate-300 mt-1 mb-3">{subtitle}</p>
 
         {stats.badges && stats.badges.length > 0 && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4 text-xs text-amber-300 font-semibold" data-match-badges="true">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4 text-xs text-chrono font-semibold" data-match-badges="true">
             {stats.badges.map((badge, idx) => (
               <React.Fragment key={badge}>
                 {idx > 0 && <span aria-hidden="true" className="text-slate-600">·</span>}
@@ -271,13 +272,13 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         )}
 
         <div className="grid grid-cols-2 gap-2.5 mb-6">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
+          <div className="ks-stat">
             <div className="text-[11px] text-slate-400">経過ターン</div>
             <div className="font-mono-num text-xl font-bold text-slate-100">
               {stats.turnsPlayed}
             </div>
           </div>
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
+          <div className="ks-stat">
             <div className="text-[11px] text-slate-400">
               残りHP ({isLocalPvp ? '1P / 2P' : 'YOU / CPU'})
             </div>
@@ -285,15 +286,15 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               {Math.round(playerHp)} / {Math.round(enemyHp)}
             </div>
           </div>
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
+          <div className="ks-stat">
             <div className="text-[11px] text-slate-400">総与ダメージ / ULT発動</div>
-            <div className="font-mono-num text-xl font-bold text-sky-400">
-              {stats.damageDealt} <span className="text-sm text-purple-300">({stats.ultsUsed}回)</span>
+            <div className="font-mono-num text-xl font-bold text-p1">
+              {stats.damageDealt} <span className="text-sm text-ult">({stats.ultsUsed}回)</span>
             </div>
           </div>
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
+          <div className="ks-stat">
             <div className="text-[11px] text-slate-400">相殺 / パリィ / 回避</div>
-            <div className="font-mono-num text-xl font-bold text-amber-300">
+            <div className="font-mono-num text-xl font-bold text-chrono">
               {stats.clashes} / {stats.parries} / {stats.dodges}
             </div>
           </div>
@@ -301,7 +302,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
         {highlights && (highlights.maxDamage || highlights.parryCount > 0) && (
           <div
-            className="bg-slate-900 border border-slate-800 rounded-xl p-3 mb-6"
+            className="ks-stat mb-6"
             data-match-highlights="true"
           >
             <div className="text-[11px] text-slate-400 mb-2">
@@ -310,7 +311,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             {highlights.maxDamage && (
               <div className="flex items-center justify-between gap-2 py-1">
                 <div className="text-xs sm:text-sm text-slate-200 min-w-0">
-                  <span className="font-bold text-rose-300">最大ダメージ</span>{' '}
+                  <span className="font-bold text-p2-soft">最大ダメージ</span>{' '}
                   <span className="font-mono-num font-bold">
                     {highlights.maxDamage.damage}
                   </span>{' '}
@@ -328,7 +329,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                     onClick={() =>
                       onReplayFromTurn(highlights.maxDamage!.turnIndex)
                     }
-                    className="shrink-0 min-h-[36px] px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-400/50 text-amber-300 font-bold text-xs whitespace-nowrap cursor-pointer active:scale-[0.98] transition-transform duration-100"
+                    className="ks-btn ks-btn-sm ks-btn-chrono shrink-0 px-3"
                   >
                     このターンから再生
                   </button>
@@ -338,7 +339,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             {highlights.parryCount > 0 && (
               <div className="py-1">
                 <div className="text-xs sm:text-sm text-slate-200">
-                  <span className="font-bold text-amber-300">パリィ成功</span>{' '}
+                  <span className="font-bold text-chrono">パリィ成功</span>{' '}
                   <span className="font-mono-num font-bold">
                     {highlights.parryCount}回
                   </span>
@@ -351,7 +352,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                       data-highlight-replay="parry"
                       disabled={!onReplayFromTurn}
                       onClick={() => onReplayFromTurn?.(parry.turnIndex)}
-                      className="min-h-[32px] px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-mono-num text-xs whitespace-nowrap cursor-pointer active:scale-[0.98] transition-transform duration-100 disabled:opacity-50"
+                      className="ks-btn ks-btn-sm ks-btn-secondary min-h-[32px] font-mono-num"
                     >
                       TURN {parry.turn}
                       {parry.label ? ` · ${parry.label}` : ''}
@@ -369,7 +370,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               type="button"
               data-start="true"
               onClick={onPlayAgain}
-              className="flex-1 min-h-[48px] py-3 px-5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-sm whitespace-nowrap cursor-pointer active:scale-[0.98] transition-transform duration-100"
+              className="ks-btn ks-btn-lg ks-btn-primary flex-1"
             >
               もう一度対戦
             </button>
@@ -378,7 +379,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 type="button"
                 data-gameover-replay="true"
                 onClick={onReplay}
-                className="min-h-[48px] py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/50 text-amber-300 font-bold text-sm whitespace-nowrap cursor-pointer active:scale-[0.98] transition-transform duration-100"
+                className="ks-btn ks-btn-lg ks-btn-chrono px-4"
               >
                 全ターンリプレイ
               </button>
@@ -387,7 +388,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           <button
             type="button"
             onClick={onBackToTitle}
-            className="min-h-[44px] py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-medium text-sm whitespace-nowrap cursor-pointer active:scale-[0.98] transition-transform duration-100"
+            className="ks-btn ks-btn-md ks-btn-ghost"
           >
             編成へ戻る
           </button>
@@ -424,17 +425,17 @@ export const PuzzleResultModal: React.FC<PuzzleResultModalProps> = ({
 }) => {
   return (
     <div
-      className="fixed inset-0 z-30 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="ks-backdrop items-end sm:items-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={cleared ? '課題クリア' : 'リトライ'}
     >
-      <div className="w-full sm:max-w-md bg-[#0F172A] border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl">
-        <div className="w-10 h-1 bg-slate-700 rounded-full mx-auto mb-3 sm:hidden" />
-        <div className="text-xs font-bold text-amber-300 mb-1">{puzzle.title}</div>
+      <div className="ks-sheet sm:max-w-md p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="ks-grabber" />
+        <div className="text-xs font-bold text-chrono mb-1">{puzzle.title}</div>
         <h2
           className={`text-2xl font-extrabold font-display ${
-            cleared ? 'text-emerald-400' : 'text-rose-400'
+            cleared ? 'text-clear' : 'text-p2'
           }`}
         >
           {cleared ? 'CLEAR — 課題達成！' : 'FAILED — もう一度挑戦'}
@@ -452,7 +453,7 @@ export const PuzzleResultModal: React.FC<PuzzleResultModalProps> = ({
                 type="button"
                 data-next-puzzle="true"
                 onClick={onNextPuzzle}
-                className="flex-1 min-h-[48px] py-3 px-5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-sm whitespace-nowrap cursor-pointer active:scale-[0.98] transition-transform duration-100"
+                className="ks-btn ks-btn-lg ks-btn-clear flex-1"
               >
                 次の課題へ
               </button>
@@ -460,7 +461,7 @@ export const PuzzleResultModal: React.FC<PuzzleResultModalProps> = ({
               <button
                 type="button"
                 onClick={onRetryPuzzle}
-                className="flex-1 min-h-[48px] py-3 px-5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-sm whitespace-nowrap cursor-pointer active:scale-[0.98] transition-transform duration-100"
+                className="ks-btn ks-btn-lg ks-btn-primary flex-1"
               >
                 {cleared ? 'もう1回解く' : 'やり直す'}
               </button>
@@ -469,7 +470,7 @@ export const PuzzleResultModal: React.FC<PuzzleResultModalProps> = ({
               <button
                 type="button"
                 onClick={onReplay}
-                className="min-h-[48px] py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/50 text-amber-300 font-bold text-sm whitespace-nowrap cursor-pointer active:scale-[0.98] transition-transform duration-100"
+                className="ks-btn ks-btn-lg ks-btn-chrono px-4"
               >
                 リプレイを見る
               </button>
@@ -479,7 +480,7 @@ export const PuzzleResultModal: React.FC<PuzzleResultModalProps> = ({
             <button
               type="button"
               onClick={onRetryPuzzle}
-              className="min-h-[44px] py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium text-sm whitespace-nowrap cursor-pointer active:scale-[0.98] transition-transform duration-100"
+              className="ks-btn ks-btn-md ks-btn-secondary"
             >
               この課題をもう一度
             </button>
@@ -487,7 +488,7 @@ export const PuzzleResultModal: React.FC<PuzzleResultModalProps> = ({
           <button
             type="button"
             onClick={onBackToTitle}
-            className="min-h-[44px] py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-medium text-sm whitespace-nowrap cursor-pointer active:scale-[0.98] transition-transform duration-100"
+            className="ks-btn ks-btn-md ks-btn-ghost"
           >
             編成画面へ戻る
           </button>
@@ -524,17 +525,17 @@ export const SurvivalStageModal: React.FC<SurvivalStageModalProps> = ({
 }) => {
   return (
     <div
-      className="fixed inset-0 z-30 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="ks-backdrop items-end sm:items-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`STAGE ${stage} 突破`}
     >
-      <div className="w-full sm:max-w-md bg-[#0F172A] border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl">
-        <div className="w-10 h-1 bg-slate-700 rounded-full mx-auto mb-3 sm:hidden" />
-        <div className="font-mono-num text-xs font-bold text-emerald-300 mb-1">
+      <div className="ks-sheet sm:max-w-md p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="ks-grabber" />
+        <div className="font-mono-num text-xs font-bold text-clear-soft mb-1">
           3連戦チャレンジ · STAGE {stage}/{totalStages} CLEAR
         </div>
-        <h2 className="text-2xl font-extrabold font-display text-emerald-400">
+        <h2 className="text-2xl font-extrabold font-display text-clear">
           突破！ — 次の対戦へ
         </h2>
         <p className="text-xs sm:text-sm text-slate-300 mt-1 mb-4">
@@ -542,15 +543,15 @@ export const SurvivalStageModal: React.FC<SurvivalStageModalProps> = ({
         </p>
 
         <div className="grid grid-cols-2 gap-2.5 mb-5">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
+          <div className="ks-stat">
             <div className="text-[11px] text-slate-400">HP回復 (+35)</div>
-            <div className="font-mono-num text-lg font-bold text-emerald-300">
+            <div className="font-mono-num text-lg font-bold text-clear-soft">
               {Math.round(playerHp)} → {nextHp}
             </div>
           </div>
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
+          <div className="ks-stat">
             <div className="text-[11px] text-slate-400">ULTゲージ引継</div>
-            <div className="font-mono-num text-lg font-bold text-purple-300">
+            <div className="font-mono-num text-lg font-bold text-ult">
               {carriedUlt}%
             </div>
           </div>
@@ -562,7 +563,7 @@ export const SurvivalStageModal: React.FC<SurvivalStageModalProps> = ({
               type="button"
               data-next-stage="true"
               onClick={onNextStage}
-              className="flex-1 min-h-[48px] py-3 px-5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-sm whitespace-nowrap cursor-pointer active:scale-[0.98] transition-transform duration-100"
+              className="ks-btn ks-btn-lg ks-btn-clear flex-1"
             >
               次の相手へ（{stage + 1}/{totalStages}）
             </button>
@@ -570,7 +571,7 @@ export const SurvivalStageModal: React.FC<SurvivalStageModalProps> = ({
               <button
                 type="button"
                 onClick={onReplay}
-                className="min-h-[48px] py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/50 text-amber-300 font-bold text-sm whitespace-nowrap cursor-pointer active:scale-[0.98] transition-transform duration-100"
+                className="ks-btn ks-btn-lg ks-btn-chrono px-4"
               >
                 リプレイを見る
               </button>
@@ -579,7 +580,7 @@ export const SurvivalStageModal: React.FC<SurvivalStageModalProps> = ({
           <button
             type="button"
             onClick={onBackToTitle}
-            className="min-h-[44px] py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-medium text-sm whitespace-nowrap cursor-pointer active:scale-[0.98] transition-transform duration-100"
+            className="ks-btn ks-btn-md ks-btn-ghost"
           >
             編成画面へ戻る
           </button>

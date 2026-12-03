@@ -1,3 +1,4 @@
+import { PALETTE, prefersReducedMotion } from '../design/tokens';
 import {
   ARENA_BASE_RADIUS,
   ARENA_CENTER,
@@ -419,7 +420,7 @@ function drawArenaSurface(ctx: CanvasRenderingContext2D, turn: number) {
 }
 
 function paintArenaSurface(ctx: CanvasRenderingContext2D, turn: number) {
-  ctx.fillStyle = '#0B111B';
+  ctx.fillStyle = PALETTE.board[900];
   ctx.fillRect(0, 0, ARENA_SIZE, ARENA_SIZE);
 
   // Outer floor disc
@@ -431,8 +432,8 @@ function paintArenaSurface(ctx: CanvasRenderingContext2D, turn: number) {
     ARENA_CENTER.y,
     ARENA_BASE_RADIUS
   );
-  grad.addColorStop(0, '#162235');
-  grad.addColorStop(1, '#0E1624');
+  grad.addColorStop(0, PALETTE.board.fieldCenter);
+  grad.addColorStop(1, PALETTE.board.fieldEdge);
   ctx.fillStyle = grad;
   ctx.beginPath();
   ctx.arc(
@@ -508,8 +509,8 @@ function drawUnit(
   playerSkin?: SkinDef
 ) {
   const isPlayer = unit.side === 'player';
-  const baseColor = isPlayer ? (playerSkin?.color ?? '#38BDF8') : '#FB7185';
-  const darkColor = isPlayer ? (playerSkin?.darkColor ?? '#0369A1') : '#9F1239';
+  const baseColor = isPlayer ? (playerSkin?.color ?? PALETTE.p1.base) : PALETTE.p2.base;
+  const darkColor = isPlayer ? (playerSkin?.darkColor ?? PALETTE.p1.deep) : PALETTE.p2.deep;
   const isFlashing = t < unit.hitFlashUntil;
   const isInvuln = t < unit.invulnUntil;
   const isParrying = t < unit.parryingUntil;
@@ -632,7 +633,7 @@ function drawUnit(
   ctx.save();
   ctx.font = '700 10px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
-  ctx.fillStyle = isPlayer ? '#BAE6FD' : '#FECDD3';
+  ctx.fillStyle = isPlayer ? PALETTE.p1.light : PALETTE.p2.light;
   ctx.fillText(labelText, unit.x, unit.y - UNIT_RADIUS - 8);
   ctx.restore();
 }
@@ -1861,7 +1862,8 @@ export function renderResolutionScene(params: {
   ctx.save();
 
   // Trauma-squared screen shake
-  const shake = vfx.trauma * vfx.trauma * 9;
+  // OS で「動きを減らす」が選ばれていれば画面揺れを止める（ヒットストップ等は維持）
+  const shake = prefersReducedMotion() ? 0 : vfx.trauma * vfx.trauma * 9;
   if (shake > 0.2) {
     const ox = (Math.random() * 2 - 1) * shake;
     const oy = (Math.random() * 2 - 1) * shake;

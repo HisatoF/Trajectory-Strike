@@ -1871,10 +1871,14 @@ test('progression: puzzle clears unlock ULTs and opponent modes, gauntlet unlock
   assert.equal(isOpponentModeUnlocked(afterP1, 'counter_shield'), true);
   assert.equal(recordPuzzleClear(afterP1, 'puzzle_wait_feint'), afterP1);
 
+  // The void skin needs every puzzle, not just the ULT-unlocking first three.
+  let firstThree = afterP1;
+  firstThree = recordPuzzleClear(firstThree, 'puzzle_dodge_trap');
+  firstThree = recordPuzzleClear(firstThree, 'puzzle_ult_break');
+  assert.equal(isSkinUnlocked(firstThree, 'void_phantom'), false);
+
   // Clearing every puzzle unlocks the void skin; locked skins cannot be selected.
-  let all = afterP1;
-  all = recordPuzzleClear(all, 'puzzle_dodge_trap');
-  all = recordPuzzleClear(all, 'puzzle_ult_break');
+  const all = PUZZLES.reduce((acc, p) => recordPuzzleClear(acc, p.id), firstThree);
   assert.equal(isSkinUnlocked(all, 'void_phantom'), true);
   assert.equal(selectSkin(all, 'gold_champion'), all);
   assert.equal(selectSkin(all, 'void_phantom').selectedSkinId, 'void_phantom');

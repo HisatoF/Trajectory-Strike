@@ -262,7 +262,7 @@ export const PUZZLES: PuzzleDef[] = (() => {
       title: '課題 8/12：フックで引き寄せろ',
       badge: '応用・引寄せ連携',
       goalSummary: '1ターンで相手 (HP34) を撃破',
-      hint: '「アンカー・フック」はパリィ不可・10 DMGで敵を自分の方へ引き寄せる。近づいた敵へ「ダッシュ斬り」24 DMGを重ねよう！',
+      hint: '「アンカー・フック」はパリィ不可・10 DMGで敵を自分の方へ引き寄せる。相手のパリィが切れるのを少し待ってから、近づいた敵へ「ダッシュ斬り」24 DMGを重ねよう！',
       playerLoadout: ['anchor_hook', 'dash_slash'],
       playerUltId: 'ult_cross_slash',
       playerUltCharge: 0,

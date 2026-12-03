@@ -1683,7 +1683,7 @@ test('puzzles 7-9 are 1-turn solvable (smoke decoy / hook + dash / mirage bait)'
   });
   assert.ok(res7.finalEnemy.hp <= 0 && res7.finalPlayer.hp > 0);
 
-  // Puzzle 8: anchor_hook (10 + pull, unparryable) + dash_slash along the same line
+  // Puzzle 8: anchor_hook (10 + pull, unparryable) + delayed dash_slash after the parry ends
   const pz8 = PUZZLES[7];
   const pz8Hook = buildSwipeAction({
     id: 'pz8_p1',
@@ -1702,7 +1702,9 @@ test('puzzles 7-9 are 1-turn solvable (smoke decoy / hook + dash / mirage bait)'
       { x: pz8.playerStart.x, y: pz8.playerStart.y },
       { x: pz8.enemyStart.x, y: pz8.enemyStart.y },
     ],
-    startTime: pz8Hook.timelineAdvance,
+    // Wait for the enemy's parry (0.65s) to expire before the dash lands
+    startTime: pz8Hook.timelineAdvance + 0.3,
+    waitBefore: 0.3,
     remainingInk: MAX_INK,
   })!;
   const res8 = simulateTurn({
@@ -1714,7 +1716,7 @@ test('puzzles 7-9 are 1-turn solvable (smoke decoy / hook + dash / mirage bait)'
   });
   assert.ok(res8.finalEnemy.hp <= 0 && res8.finalPlayer.hp > 0);
 
-  // Puzzle 9: mirage_step decoy eats the dash, then a delayed dash_slash hits the stopped enemy
+  // Puzzle 9: mirage_step decoy eats the dash, then a delayed dash_slash hits the stunned, knocked-back enemy
   const pz9 = PUZZLES[8];
   const pz9Mirage = buildSwipeAction({
     id: 'pz9_p1',
@@ -1731,7 +1733,8 @@ test('puzzles 7-9 are 1-turn solvable (smoke decoy / hook + dash / mirage bait)'
     skillId: 'dash_slash',
     rawPoints: [
       { x: pz9.playerStart.x + 80, y: pz9.playerStart.y },
-      { x: pz9.playerStart.x, y: pz9.playerStart.y },
+      // The decoy knocks the enemy back toward its start, so aim slightly past the decoy
+      { x: pz9.playerStart.x, y: pz9.playerStart.y - 70 },
     ],
     startTime: pz9Mirage.timelineAdvance + 0.45,
     waitBefore: 0.45,

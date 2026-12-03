@@ -50,6 +50,7 @@ import {
   ArenaVfxPool,
   renderPlotScene,
   renderResolutionScene,
+  isArenaShrinkAnimating,
   renderTitleBackdrop,
   setCanvasTextScale,
 } from './game/renderer';
@@ -1521,7 +1522,7 @@ export default function App() {
         } else if (s.phase === 'plot') {
           const hadVfx = vfx.hasActive();
           if (hadVfx) vfx.update(dt);
-          if (s.plotDirty || hadVfx || s.isDragging) {
+          if (s.plotDirty || hadVfx || s.isDragging || isArenaShrinkAnimating()) {
             s.plotDirty = false;
             const isLocalPvp = s.opponentMode === 'local_pvp';
             const isP2 = isLocalPvp && s.localPlotStage === 'p2_plot';

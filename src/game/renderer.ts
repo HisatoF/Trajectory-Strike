@@ -422,19 +422,20 @@ function drawArenaSurface(ctx: CanvasRenderingContext2D, turn: number) {
       cachedArenaCanvas.width = ARENA_SIZE;
       cachedArenaCanvas.height = ARENA_SIZE;
     }
-    if (cachedArenaTurn !== turn) {
+    if (cachedArenaTurn !== 0) {
       const bgCtx = cachedArenaCanvas.getContext('2d');
       if (bgCtx) {
-        paintArenaSurface(bgCtx, turn);
-        cachedArenaTurn = turn;
+        paintArenaSurface(bgCtx);
+        cachedArenaTurn = 0;
       }
     }
     clearWholeCanvas(ctx);
     ctx.drawImage(cachedArenaCanvas, 0, 0);
-    return;
+  } else {
+    clearWholeCanvas(ctx);
+    paintArenaSurface(ctx);
   }
-  clearWholeCanvas(ctx);
-  paintArenaSurface(ctx, turn);
+  drawSafeZone(ctx, getSafeArenaRadius(turn));
 }
 
 /** 盤の外（四隅）は透明にして、ページ背景の光をそのまま見せる */
@@ -445,7 +446,7 @@ function clearWholeCanvas(ctx: CanvasRenderingContext2D) {
   ctx.restore();
 }
 
-function paintArenaSurface(ctx: CanvasRenderingContext2D, turn: number) {
+function paintArenaSurface(ctx: CanvasRenderingContext2D) {
   ctx.clearRect(0, 0, ARENA_SIZE, ARENA_SIZE);
 
   // Outer floor disc
@@ -498,31 +499,79 @@ function paintArenaSurface(ctx: CanvasRenderingContext2D, turn: number) {
     Math.PI * 2
   );
   ctx.stroke();
+}
 
-  // Shrinking safe zone danger boundary (Turn 4+)
-  const safeR = getSafeArenaRadius(turn);
-  if (safeR < ARENA_BASE_RADIUS) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(
-      ARENA_CENTER.x,
-      ARENA_CENTER.y,
-      ARENA_BASE_RADIUS,
-      0,
-      Math.PI * 2
-    );
-    ctx.arc(ARENA_CENTER.x, ARENA_CENTER.y, safeR, 0, Math.PI * 2, true);
-    ctx.fillStyle = 'rgba(239, 68, 68, 0.12)';
-    ctx.fill();
+/**
+ * 外周の縮小（4ターン目以降）。ターンが進んで安全圏の半径が小さくなったら、
+ * 一瞬で切り替えず約1秒かけて縮めて見せる。広がる方向（新しい対戦・リプレイの巻き戻し）は即座に合わせる。
+ */
+const SHRINK_ANIM_MS = 1100;
+let shownSafeR = ARENA_BASE_RADIUS;
+let shrinkFrom = ARENA_BASE_RADIUS;
+let shrinkTo = ARENA_BASE_RADIUS;
+let shrinkStartedAt = 0;
 
-    ctx.strokeStyle = 'rgba(248, 113, 113, 0.72)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([7, 6]);
-    ctx.beginPath();
-    ctx.arc(ARENA_CENTER.x, ARENA_CENTER.y, safeR, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
+function now(): number {
+  return typeof performance !== 'undefined' ? performance.now() : Date.now();
+}
+
+/** 外周の縮小アニメーション中か（プロット中も再描画を続けるために App が参照する） */
+export function isArenaShrinkAnimating(): boolean {
+  return shownSafeR !== shrinkTo || now() - shrinkStartedAt < SHRINK_ANIM_MS;
+}
+
+function updateShownSafeRadius(targetR: number): number {
+  const t = now();
+  if (targetR !== shrinkTo) {
+    if (targetR > shownSafeR || prefersReducedMotion()) {
+      shownSafeR = targetR;
+      shrinkFrom = targetR;
+      shrinkTo = targetR;
+      shrinkStartedAt = 0;
+      return shownSafeR;
+    }
+    shrinkFrom = shownSafeR;
+    shrinkTo = targetR;
+    shrinkStartedAt = t;
   }
+  const p = Math.min(1, (t - shrinkStartedAt) / SHRINK_ANIM_MS);
+  const eased = 1 - Math.pow(1 - p, 3);
+  shownSafeR = p >= 1 ? shrinkTo : shrinkFrom + (shrinkTo - shrinkFrom) * eased;
+  return shownSafeR;
+}
+
+function drawSafeZone(ctx: CanvasRenderingContext2D, targetR: number) {
+  const safeR = updateShownSafeRadius(targetR);
+  if (safeR >= ARENA_BASE_RADIUS - 0.01) return;
+  const animP = Math.min(1, (now() - shrinkStartedAt) / SHRINK_ANIM_MS);
+  const animating = animP < 1 && shrinkStartedAt > 0;
+  // 縮み始めは赤を濃く、境界線を太くして「狭まった」ことを知らせる
+  const pulse = animating ? 1 - animP : 0;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(ARENA_CENTER.x, ARENA_CENTER.y, ARENA_BASE_RADIUS, 0, Math.PI * 2);
+  ctx.arc(ARENA_CENTER.x, ARENA_CENTER.y, safeR, 0, Math.PI * 2, true);
+  ctx.fillStyle = `rgba(239, 68, 68, ${0.12 + pulse * 0.22})`;
+  ctx.fill();
+
+  if (animating) {
+    // 縮む前の境界を薄く残して、どれだけ狭まったかを見せる
+    ctx.strokeStyle = `rgba(248, 113, 113, ${0.5 * pulse})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ARENA_CENTER.x, ARENA_CENTER.y, shrinkFrom, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = `rgba(248, 113, 113, ${0.72 + pulse * 0.28})`;
+  ctx.lineWidth = 2 + pulse * 4;
+  ctx.setLineDash([7, 6]);
+  ctx.lineDashOffset = animating ? -animP * 40 : 0;
+  ctx.beginPath();
+  ctx.arc(ARENA_CENTER.x, ARENA_CENTER.y, safeR, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawUnit(

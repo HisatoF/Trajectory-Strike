@@ -28,7 +28,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
       aria-modal="true"
       aria-label="一時停止"
     >
-      <div className="ks-panel w-full max-w-sm p-6 animate-rise">
+      <div className="ks-panel w-full max-w-sm p-6 animate-rise max-h-[calc(100dvh-2rem)] overflow-y-auto land:!p-4">
         <div className="ks-eyebrow text-slate-500 mb-1">PAUSE</div>
         <h2 className="text-xl font-bold font-display text-slate-100 mb-1">メニュー</h2>
         <p className="text-xs text-slate-400 mb-5">
@@ -154,7 +154,7 @@ export const HandoffCurtain: React.FC<HandoffCurtainProps> = ({
       aria-modal="true"
       aria-label="2Pへの交代画面"
     >
-      <div className="ks-panel w-full max-w-md !border-p2/50 p-6 text-center animate-rise">
+      <div className="ks-panel w-full max-w-md !border-p2/50 p-6 text-center animate-rise max-h-[calc(100dvh-2rem)] overflow-y-auto land:!p-4">
         <div className="ks-eyebrow text-p2 mb-2">
           TURN {turn} · LOCAL 2P PASS &amp; PLAY
         </div>

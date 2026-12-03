@@ -237,12 +237,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   return (
     <div className="fixed inset-0 z-20 flex flex-col justify-between pointer-events-auto">
       {/* Main Setup Area */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 flex flex-col items-center">
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 flex flex-col items-center land:pl-[max(1rem,env(safe-area-inset-left))] land:pr-[max(1rem,env(safe-area-inset-right))]">
         {/* Brand Header — 蒼と紅の軌跡が中央の金の菱形（決着点）で交わる */}
         <div className="w-full max-w-5xl mt-auto flex flex-col items-center text-center shrink-0">
           <svg
             viewBox="0 0 360 66"
-            className="w-44 sm:w-64 h-auto"
+            className="w-44 sm:w-64 land:!w-36 h-auto"
             role="img"
             aria-label="軌跡デュエル KISEKI DUEL"
           >
@@ -292,7 +292,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </svg>
           <p
             data-tagline="true"
-            className="mt-1 text-[11px] sm:text-xs tracking-[0.2em] text-slate-400"
+            className="mt-1 text-[11px] sm:text-xs tracking-[0.2em] text-slate-400 land:hidden"
           >
             読み、描き、同時に放つ。
           </p>
@@ -318,9 +318,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     data-tone={opt.id === 'local_pvp' ? 'p2' : undefined}
                     title={modeLocked ? '課題クリアで解放' : undefined}
                     onClick={() => onChangeOpponentMode(opt.id)}
-                    className="ks-seg-item px-1.5 sm:px-3 text-[11px] sm:text-xs shrink-0 inline-flex items-center justify-center gap-1"
+                    className="ks-seg-item relative min-w-0 px-1 sm:px-3 text-[11px] sm:text-xs shrink-0 inline-flex items-center justify-center gap-1"
                   >
-                    {modeLocked && <LockMark />}
+                    {modeLocked && (
+                      <LockMark className="absolute top-1 right-1 !w-2.5 !h-2.5 sm:static sm:!w-3 sm:!h-3" />
+                    )}
                     <span className="sm:hidden">{opt.mobileLabel}</span>
                     <span className="hidden sm:inline">{opt.label}</span>
                   </button>
@@ -712,9 +714,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </div>
 
       {/* Clean Bottom CTA Dock */}
-      <div className="shrink-0 w-full bg-board-900/95 backdrop-blur-md border-t border-board-700/90 px-3 sm:px-6 py-2.5 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
+      <div className="shrink-0 w-full bg-board-900/95 backdrop-blur-md border-t border-board-700/90 px-3 sm:px-6 py-2.5 pb-[max(0.6rem,env(safe-area-inset-bottom))] land:!py-1.5 land:!pb-[max(0.375rem,env(safe-area-inset-bottom))] land:pl-[max(1rem,env(safe-area-inset-left))] land:pr-[max(1rem,env(safe-area-inset-right))]">
         <div className="w-full max-w-5xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-4">
-          <div className="hidden sm:flex items-center gap-2 text-xs text-slate-400 truncate">
+          <div className="hidden sm:flex touch:!hidden items-center gap-2 text-xs text-slate-400 truncate">
             <span>
               キー操作: <kbd className="font-mono-num text-slate-300">W</kbd> 待機 ·{' '}
               <kbd className="font-mono-num text-slate-300">Z</kbd> 戻す ·{' '}
@@ -728,7 +730,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               data-puzzle-start="true"
               onClick={() => onStartPuzzle(allPuzzlesCleared ? 0 : nextPuzzleIndex)}
               title={nextPuzzle.title}
-              className="ks-btn ks-btn-lg ks-btn-ghost px-3 sm:px-4 font-medium text-xs sm:text-sm shrink-0 hover:!text-chrono"
+              className="ks-btn ks-btn-lg land:!min-h-[40px] land:!py-1.5 ks-btn-ghost px-3 sm:px-4 font-medium text-xs sm:text-sm shrink-0 hover:!text-chrono"
             >
               詰めデュエル
               <span className="font-mono-num text-[11px] text-slate-500">
@@ -740,7 +742,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               data-survival-start="true"
               disabled={selectedLoadout.length !== MAX_CORE_LOADOUT}
               onClick={onStartSurvival}
-              className="ks-btn ks-btn-lg ks-btn-ghost px-3 sm:px-4 font-medium text-xs sm:text-sm shrink-0 hover:!text-clear-soft"
+              className="ks-btn ks-btn-lg land:!min-h-[40px] land:!py-1.5 ks-btn-ghost px-3 sm:px-4 font-medium text-xs sm:text-sm shrink-0 hover:!text-clear-soft"
             >
               3連戦
             </button>
@@ -749,7 +751,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               data-start="true"
               disabled={!isReady}
               onClick={onStartBattle}
-              className={`ks-btn ks-btn-lg flex-1 sm:flex-initial px-6 sm:px-10 text-sm sm:text-base shrink-0 ${
+              className={`ks-btn ks-btn-lg land:!min-h-[40px] land:!py-1.5 flex-1 sm:flex-initial px-6 sm:px-10 text-sm sm:text-base shrink-0 ${
                 isLocalPvp ? 'ks-btn-p2' : 'ks-btn-primary'
               }`}
             >

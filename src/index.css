@@ -6,6 +6,13 @@
  * Canvas 側（renderer.ts）と共有する値は src/design/tokens.ts と同期させること。
  */
 
+/* ── Device variants ──────────────────────────
+ * touch: 指で操作する端末（キーボード案内などを隠す）
+ * land:  スマホ横持ち（高さが低い横長）。HUDを盤の左右に寄せる
+ */
+@custom-variant touch (@media (hover: none) and (pointer: coarse));
+@custom-variant land (@media (orientation: landscape) and (max-height: 540px));
+
 @theme {
   /* ── Typography ─────────────────────────────── */
   --font-display: 'Outfit', 'Noto Sans JP', system-ui, sans-serif;
@@ -105,6 +112,11 @@
 }
 
 @layer base {
+  :root {
+    /* 横持ち時、盤の左右に置くHUD列の幅 */
+    --hud-side: clamp(160px, 27vw, 260px);
+  }
+
   html,
   body,
   #root {
@@ -169,6 +181,10 @@
   /* モバイルは下から出るシート、sm 以上は中央ダイアログ */
   .ks-sheet {
     width: 100%;
+    /* 横持ちのスマホでも中身が画面外に切れないように */
+    max-height: 92dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background-color: var(--color-board-850);
     border-top: 1px solid var(--color-board-700);
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;

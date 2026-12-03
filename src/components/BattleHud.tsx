@@ -148,14 +148,16 @@ export const BattleHud: React.FC<BattleHudProps> = ({
   const rightTag = isLocalPvp ? '2P' : 'CPU';
 
   return (
-    <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between px-2.5 sm:px-4 md:px-6 pt-[max(0.45rem,env(safe-area-inset-top))] pb-[max(0.45rem,env(safe-area-inset-bottom))]">
-      {/* TOP BAR: Match State Only (Left HP · Center Turn/Read · Right HP + 3 compact controls) */}
+    <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between px-2.5 sm:px-4 md:px-6 pt-[max(0.45rem,env(safe-area-inset-top))] pb-[max(0.45rem,env(safe-area-inset-bottom))] land:flex-row land:items-stretch land:gap-3 land:!pl-[max(0.5rem,env(safe-area-inset-left))] land:!pr-[max(0.5rem,env(safe-area-inset-right))]">
+      {/* TOP BAR (+ replay controls). 横持ちでは盤の左に縦一列で置く */}
+      <div className="w-full flex flex-col gap-2 land:w-[var(--hud-side)] land:shrink-0 land:min-h-0 land:overflow-y-auto land:pointer-events-auto">
+      {/* Match State Only (Left HP · Center Turn/Read · Right HP + 3 compact controls) */}
       <div className="w-full max-w-5xl mx-auto pointer-events-auto">
-        <div className="ks-panel-glass shadow-lg px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-4">
+        <div className="ks-panel-glass shadow-lg px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-4 land:!flex-col land:!items-stretch land:!gap-2">
           {/* Row 1 (Mobile) / Spread (Desktop): HP Bars + Utility Buttons */}
-          <div className="flex items-center justify-between gap-2.5 sm:gap-4 sm:contents">
+          <div className="flex items-center justify-between gap-2.5 sm:gap-4 sm:contents land:!flex land:flex-wrap land:!gap-2">
             {/* Left HP */}
-            <div className="flex-1 sm:flex-initial sm:w-[170px] min-w-0 order-1">
+            <div className="flex-1 sm:flex-initial sm:w-[170px] min-w-0 order-1 land:!w-full land:basis-full land:!order-2">
               <div className="flex items-baseline justify-between gap-1 mb-1">
                 <span className="ks-eyebrow tracking-wider text-p1">
                   {leftTag}
@@ -178,7 +180,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
             </div>
 
             {/* Right HP */}
-            <div className="flex-1 sm:flex-initial sm:w-[170px] min-w-0 order-2 sm:order-3">
+            <div className="flex-1 sm:flex-initial sm:w-[170px] min-w-0 order-2 sm:order-3 land:!w-full land:basis-full land:!order-3">
               <div className="flex items-baseline justify-between gap-1 mb-1">
                 <span className="font-mono-num text-xs sm:text-sm font-bold text-slate-100">
                   {Math.round(enemyHp)}
@@ -201,7 +203,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
             </div>
 
             {/* Utility Controls (Max 3 crisp buttons: Replay, Help, Menu) */}
-            <div className="flex items-center gap-1 shrink-0 order-3 sm:order-4">
+            <div className="flex items-center gap-1 shrink-0 order-3 sm:order-4 land:!order-1 land:ml-auto">
               {hasLastReplay && !activePuzzle && (
                 <button
                   type="button"
@@ -265,8 +267,8 @@ export const BattleHud: React.FC<BattleHudProps> = ({
           </div>
 
           {/* Center Turn / Status & Quiet Opponent Read */}
-          <div className="flex sm:flex-col items-center justify-between sm:justify-center gap-2 sm:gap-0.5 border-t border-board-700/70 pt-1 sm:border-t-0 sm:pt-0 min-w-0 flex-1 sm:order-2">
-            <div className="flex items-center gap-1.5 whitespace-nowrap">
+          <div className="flex sm:flex-col items-center justify-between sm:justify-center gap-2 sm:gap-0.5 border-t border-board-700/70 pt-1 sm:border-t-0 sm:pt-0 min-w-0 flex-1 sm:order-2 land:!flex-col land:!items-start land:!gap-1 land:!border-t land:!pt-1.5">
+            <div className="flex items-center gap-1.5 whitespace-nowrap land:flex-wrap land:gap-y-0.5">
               {gauntletStage !== null && !activePuzzle && (
                 <span
                   data-gauntlet-badge="true"
@@ -317,7 +319,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
               )}
             </div>
 
-            <div className="text-[10.5px] sm:text-[11px] text-slate-400 truncate max-w-full">
+            <div className="text-[10.5px] sm:text-[11px] text-slate-400 truncate max-w-full land:whitespace-normal">
               {activePuzzle ? (
                 <span className="text-chrono-soft/90">{activePuzzle.hint}</span>
               ) : opponentMode === 'dummy' ? (
@@ -350,7 +352,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
           className="w-full max-w-5xl mx-auto pointer-events-auto"
           data-replay-controls="true"
         >
-          <div className="ks-panel-glass !border-chrono/40 shadow-2xl px-2.5 py-1.5 flex items-center gap-2">
+          <div className="ks-panel-glass !border-chrono/40 shadow-2xl px-2.5 py-1.5 flex items-center gap-2 land:flex-wrap">
             <button
               type="button"
               data-replay-prev-turn="true"
@@ -424,18 +426,20 @@ export const BattleHud: React.FC<BattleHudProps> = ({
           </div>
         </div>
       )}
+      </div>
 
-      {/* BOTTOM TACTICAL DOCK: Resources (AP/INK) + Plotted Sequence + Equipped Icons + Controls */}
-      <div className="w-full max-w-5xl mx-auto pointer-events-auto">
+      {/* BOTTOM TACTICAL DOCK: Resources (AP/INK) + Plotted Sequence + Equipped Icons + Controls
+          横持ちでは盤の右に置き、親指が届く下端に寄せる */}
+      <div className="w-full max-w-5xl mx-auto pointer-events-auto land:w-[var(--hud-side)] land:shrink-0 land:mx-0 land:flex land:flex-col land:justify-end land:min-h-0 land:overflow-y-auto">
         <div
           className={`ks-panel-glass shadow-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col gap-2 ${
             isP2Turn ? '!border-p2/50' : ''
           }`}
         >
           {/* Row A: AP/INK + Planned Action Sequence + Contextual Preview/Reserve */}
-          <div className="flex items-center justify-between gap-2 min-h-[28px]">
+          <div className="flex items-center justify-between gap-2 min-h-[28px] land:flex-wrap">
             {/* Left: AP + INK */}
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2.5 shrink-0 land:basis-full land:shrink land:min-w-0">
               <div className="flex items-center gap-1" aria-label={`残りAP ${apRemain}`}>
                 <span className="text-[10px] font-bold text-slate-400 mr-0.5">AP</span>
                 {[0, 1, 2].map((idx) => {
@@ -455,8 +459,8 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                 })}
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <div className="w-14 sm:w-20 h-1.5 bg-board-700 rounded-full overflow-hidden">
+              <div className="flex items-center gap-1.5 land:flex-1 land:min-w-0">
+                <div className="w-14 sm:w-20 land:w-auto land:flex-1 h-1.5 bg-board-700 rounded-full overflow-hidden">
                   <div
                     className={`h-full transition-all duration-100 ${
                       inkRemain < 50 ? 'bg-chrono' : 'bg-ink'
@@ -475,7 +479,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
             </div>
 
             {/* Middle: Plotted Chips OR Clean Gesture Cue */}
-            <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto">
+            <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto land:basis-full land:flex-wrap">
               {plottedActions.length > 0 ? (
                 plottedActions.map((act, idx) => {
                   const sk = SKILLS[act.skillId];
@@ -503,7 +507,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                           type="button"
                           onClick={() => onRemoveAction(idx)}
                           aria-label={`${idx + 1}手目 ${sk.shortName} を削除`}
-                          className="ml-0.5 w-5 h-5 rounded text-slate-400 hover:text-danger hover:bg-danger/20 font-bold cursor-pointer flex items-center justify-center"
+                          className="ml-0.5 w-5 h-5 touch:w-7 touch:h-7 touch:-my-1 rounded text-slate-400 hover:text-danger hover:bg-danger/20 font-bold cursor-pointer flex items-center justify-center"
                         >
                           ×
                         </button>
@@ -533,7 +537,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
             </div>
 
             {/* Right: Contextual Preview Slider (only when >=1 action) or Reserve Bonus */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 land:basis-full land:shrink land:min-w-0">
               {phase === 'plot' &&
                 !isReplaying &&
                 !activePuzzle &&
@@ -550,10 +554,10 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                 )}
 
               {(plottedActions.length > 0 || phase === 'resolving') && (
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 land:flex-1 land:min-w-0">
                   <label
                     htmlFor="timeline-preview"
-                    className="hidden sm:inline text-[11px] text-slate-400 whitespace-nowrap"
+                    className="hidden sm:inline land:!hidden text-[11px] text-slate-400 whitespace-nowrap"
                   >
                     予測
                   </label>
@@ -567,10 +571,10 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                     disabled={phase === 'resolving'}
                     value={phase === 'resolving' ? resolveTime : previewTime ?? 0}
                     onChange={(e) => onChangePreviewTime(parseFloat(e.target.value))}
-                    onMouseUp={() => {
+                    onPointerUp={() => {
                       if (previewTime === 0) onChangePreviewTime(null);
                     }}
-                    className="w-16 sm:w-24 h-5 accent-p1 cursor-pointer disabled:opacity-40"
+                    className="w-16 sm:w-24 land:w-auto land:flex-1 land:min-w-0 h-5 accent-p1 cursor-pointer disabled:opacity-40"
                   />
                   <span className="font-mono-num text-[11px] w-7 text-right text-slate-200">
                     {(phase === 'resolving' ? resolveTime : previewTime ?? 0).toFixed(1)}s
@@ -581,7 +585,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
           </div>
 
           {/* Row B: Equipped Skill Indicators + Essential Controls + Execute */}
-          <div className="flex items-center justify-between gap-1.5 sm:gap-2 pt-1.5 border-t border-board-700/80">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2 pt-1.5 border-t border-board-700/80 land:flex-col land:!items-stretch">
             {/* Equipped Skill Icons (clean visual reference) */}
             <div
               data-loadout-icons="true"
@@ -648,13 +652,13 @@ export const BattleHud: React.FC<BattleHudProps> = ({
             </div>
 
             {/* Action Buttons + Primary Execute */}
-            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 land:flex-wrap">
               <button
                 type="button"
                 data-delay-btn="true"
                 disabled={phase === 'resolving' || apRemain <= 0 || (!canAddDelay && pendingDelay === 0)}
                 onClick={onCycleDelay}
-                className={`ks-btn ks-btn-sm min-h-[38px] px-2 sm:px-2.5 text-[11px] sm:text-xs shrink-0 ${
+                className={`ks-btn ks-btn-sm min-h-[38px] px-2 sm:px-2.5 text-[11px] sm:text-xs shrink-0 land:flex-1 ${
                   pendingDelay > 0
                     ? 'bg-chrono/20 !border-chrono/70 text-chrono-soft font-bold'
                     : 'ks-btn-ghost'
@@ -675,7 +679,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                 type="button"
                 disabled={phase === 'resolving' || plottedActions.length === 0}
                 onClick={onUndo}
-                className="ks-btn ks-btn-sm ks-btn-ghost min-h-[38px] px-2 sm:px-2.5 text-[11px] sm:text-xs shrink-0"
+                className="ks-btn ks-btn-sm ks-btn-ghost min-h-[38px] px-2 sm:px-2.5 text-[11px] sm:text-xs shrink-0 land:flex-1"
               >
                 戻す
               </button>
@@ -696,7 +700,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                 data-execute="true"
                 disabled={phase === 'resolving' && !isReplaying}
                 onClick={isReplaying ? onStopReplay : onExecute}
-                className={`ks-btn ks-btn-sm min-h-[38px] px-3 sm:px-6 text-xs sm:text-sm font-bold shrink-0 disabled:!bg-board-700 disabled:!text-slate-400 disabled:!shadow-none disabled:!opacity-100 ${
+                className={`ks-btn ks-btn-sm min-h-[38px] px-3 sm:px-6 text-xs sm:text-sm font-bold shrink-0 land:basis-full land:min-h-[44px] disabled:!bg-board-700 disabled:!text-slate-400 disabled:!shadow-none disabled:!opacity-100 ${
                   isReplaying
                     ? 'ks-btn-chrono-solid'
                     : isP2Turn

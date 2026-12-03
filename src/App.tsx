@@ -1362,7 +1362,7 @@ export default function App() {
       const rect = container.getBoundingClientRect();
       const availW = Math.max(0, rect.width - padX);
       const availH = Math.max(0, rect.height - padY);
-      const size = Math.max(240, Math.floor(Math.min(availW, availH)));
+      const size = Math.max(200, Math.floor(Math.min(availW, availH)));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.style.width = `${size}px`;
       canvas.style.height = `${size}px`;
@@ -2420,7 +2420,7 @@ export default function App() {
         className={`flex-1 min-h-0 flex items-center justify-center ${
           screenState === 'title'
             ? 'opacity-45'
-            : 'pt-[82px] sm:pt-[74px] pb-[108px] sm:pb-[104px] px-2'
+            : 'pt-[82px] sm:pt-[74px] pb-[108px] sm:pb-[104px] px-2 land:!pt-[max(0.5rem,env(safe-area-inset-top))] land:!pb-[max(0.5rem,env(safe-area-inset-bottom))] land:!px-[calc(var(--hud-side)+1.25rem+max(env(safe-area-inset-left),env(safe-area-inset-right)))]'
         }`}
       >
         <canvas

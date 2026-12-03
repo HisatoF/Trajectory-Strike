@@ -43,6 +43,8 @@ import {
   getPlannedCursorState,
   rechainPlottedActions,
 } from './game/math';
+import { Play, Pointer, Spline } from 'lucide-react';
+import { SkillIcon } from './components/SkillIcon';
 import {
   ArenaVfxPool,
   renderPlotScene,
@@ -2521,7 +2523,7 @@ export default function App() {
 
   return (
     <main
-      className="relative h-dvh w-screen overflow-hidden bg-board-900 flex flex-col"
+      className="relative h-dvh w-screen overflow-hidden flex flex-col"
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* Arena Viewport Stage */}
@@ -2557,26 +2559,30 @@ export default function App() {
           )}
           <div className="ks-panel-glass !bg-board-900/80 shadow-2xl px-3.5 py-2.5 w-full max-w-[340px] animate-rise">
             {coachStep === 'plot' ? (
-              <ul className="space-y-1 text-sm text-slate-200 leading-snug">
+              <div className="flex items-center justify-center gap-3 text-sm font-bold text-slate-100">
                 {coachSwipe && (
-                  <li>
-                    <strong className="text-p1-soft">なぞる</strong>
-                    {' '}盤面を指でなぞると「{coachSwipe.shortName}」
-                  </li>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Spline aria-hidden="true" className="w-5 h-5 text-p1-soft" />
+                    なぞる
+                    <span style={{ color: coachSwipe.accentColor }} title={coachSwipe.name}>
+                      <SkillIcon skillId={coachSwipe.id} className="w-5 h-5" />
+                    </span>
+                  </span>
                 )}
                 {coachTap && (
-                  <li>
-                    <strong className="text-chrono-soft">タップ</strong>
-                    {' '}盤面をタップすると「{coachTap.shortName}」
-                  </li>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Pointer aria-hidden="true" className="w-5 h-5 text-chrono-soft" />
+                    タップ
+                    <span style={{ color: coachTap.accentColor }} title={coachTap.name}>
+                      <SkillIcon skillId={coachTap.id} className="w-5 h-5" />
+                    </span>
+                  </span>
                 )}
-                <li className="text-slate-400 text-xs">
-                  3手まで描いたら「実行」。相手と同時に動きます
-                </li>
-              </ul>
+              </div>
             ) : (
-              <p className="text-sm text-slate-200 leading-snug text-center">
-                手を足すか、<strong className="text-p1-soft">「実行」</strong>で相手と同時に動きます
+              <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-slate-100">
+                <Play aria-hidden="true" className="w-4 h-4 fill-current text-p1-soft" />
+                実行で同時に動く
               </p>
             )}
           </div>

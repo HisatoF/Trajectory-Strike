@@ -403,17 +403,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <div className="flex items-center justify-between text-xs mb-2">
               <span className="font-bold text-slate-200">
                 {isLocalPvp
-                  ? `${activeTab === 'p1' ? '1P' : '2P'} 装備中の3枠`
-                  : '装備中のスキル（枠を押して入替）'}
+                  ? `${activeTab === 'p1' ? '1P' : '2P'} の装備`
+                  : '装備'}
               </span>
               {!hasMoveSkill ? (
                 <span className="text-xs sm:text-[11px] font-medium text-chrono">
-                  ※移動技なし（位置取りに注意）
+                  移動技なし
                 </span>
               ) : (
-                <span className="hidden sm:inline text-[11px] text-slate-400">
-                  タップ1 ＋ なぞる1 ＋ 長押しULT1
-                </span>
+                <span />
               )}
             </div>
 
@@ -450,19 +448,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <div className="flex items-center justify-between gap-2 mb-2.5">
               <span className="text-xs font-bold text-slate-200">
                 {activeCategory === 'swipe'
-                  ? `なぞる技を選択（${SWIPE_CORE_SKILL_IDS.length}種）`
+                  ? 'なぞる技'
                   : activeCategory === 'tap'
-                    ? `タップ技を選択（${TAP_CORE_SKILL_IDS.length}種）`
-                    : `奥義 ULTを選択（${ALL_ULT_SKILL_IDS.length}種）`}
+                    ? 'タップ技'
+                    : '奥義 ULT'}
               </span>
 
-              <span className="hidden sm:inline text-xs text-slate-400">
-                {activeCategory === 'swipe'
-                  ? '盤面をなぞって発動する移動・投擲技'
-                  : activeCategory === 'tap'
-                    ? '盤面タップで発動する設置・防衛技'
-                    : 'ゲージ100%時にインク0で放つ奥義'}
-              </span>
+
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-2.5">
@@ -627,7 +619,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 );
               })}
             </div>
-            <p className="text-xs sm:text-[11px] text-slate-400 truncate">
+            <p className="max-sm:hidden text-xs sm:text-[11px] text-slate-400 truncate">
               {allPuzzlesCleared ? (
                 <span className="text-clear-soft">全課題クリア！ 番号を押すと再挑戦できます</span>
               ) : (

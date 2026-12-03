@@ -17,6 +17,7 @@ import {
   TurnPhase,
   UltSkillId,
 } from '../game/types';
+import { Hand, Hourglass, Play, Pointer, Spline, Trash2, Undo2 } from 'lucide-react';
 import { SkillIcon } from './SkillIcon';
 
 interface BattleHudProps {
@@ -336,6 +337,8 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                   ? activePuzzle.title
                   : `TURN ${isReplaying && replayTurnNumber !== null ? replayTurnNumber : turn}`}
               </span>
+              {(isReplaying || phase === 'resolving' || isLocalPvp || activePuzzle) && (
+              <>
               <span aria-hidden="true" className="text-slate-600">·</span>
               <span
                 className={`text-sm sm:text-xs font-bold ${
@@ -354,8 +357,10 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                       ? `${isP2Turn ? '2P' : '1P'}操作`
                       : activePuzzle
                         ? activePuzzle.goalSummary
-                        : 'プロット'}
+                        : ''}
               </span>
+              </>
+              )}
               {phase === 'plot' && timerEnabled && !activePuzzle && plotTimerSeconds !== null && (
                 <span
                   data-timer-urgent={plotTimerSeconds <= 5 || undefined}
@@ -367,8 +372,8 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                 </span>
               )}
               {!activePuzzle && turn >= 4 && (
-                <span className="text-xs sm:text-[11px] font-bold text-danger">
-                  · 外周縮小
+                <span className="text-xs sm:text-[11px] font-bold text-danger" title="外周縮小">
+                  · 縮小
                 </span>
               )}
             </div>
@@ -379,19 +384,44 @@ export const BattleHud: React.FC<BattleHudProps> = ({
               ) : opponentMode === 'dummy' ? (
                 <span>相手: 直進ダミー</span>
               ) : (
-                <span>
-                  {lastOpponentActions.length > 0
-                    ? `前回 ${lastOpponentActions.map((a) => SKILLS[a.skillId].shortName).join('→')}`
-                    : `相手 ${opponentLoadout.map((id) => SKILLS[id].shortName).join('/')}`}{' '}
-                  ·{' '}
+                // 相手の読み: 文字ではなく技アイコンで（前回の手順 or 装備）＋敵ULTゲージ
+                <span
+                  data-opponent-read="true"
+                  className="inline-flex items-center gap-1.5 text-p2-soft"
+                  aria-label={
+                    lastOpponentActions.length > 0
+                      ? `相手の前回: ${lastOpponentActions.map((a) => SKILLS[a.skillId].shortName).join('→')}`
+                      : `相手の装備: ${opponentLoadout.map((id) => SKILLS[id].shortName).join('/')}`
+                  }
+                >
+                  {(lastOpponentActions.length > 0
+                    ? lastOpponentActions.map((a) => a.skillId)
+                    : opponentLoadout
+                  ).map((id, i, arr) => (
+                    <React.Fragment key={`${id}-${i}`}>
+                      <span title={SKILLS[id].name} className="inline-flex">
+                        <SkillIcon skillId={id} className="w-4 h-4" />
+                      </span>
+                      {lastOpponentActions.length > 0 && i < arr.length - 1 && (
+                        <span aria-hidden="true" className="text-slate-500">›</span>
+                      )}
+                    </React.Fragment>
+                  ))}
                   <span
-                    className={`font-mono-num ${
+                    title="相手のULTゲージ"
+                    className={`ml-1 inline-flex items-center gap-1 font-mono-num ${
                       opponentUltCharge >= MAX_ULT_CHARGE
-                        ? 'text-p2-soft font-bold'
+                        ? 'text-ult-bright font-bold ks-ult-ready rounded px-1'
                         : 'text-slate-400'
                     }`}
                   >
-                    敵ULT {opponentUltCharge >= MAX_ULT_CHARGE ? 'READY' : `${opponentUltCharge}%`}
+                    <span className="relative w-8 h-1.5 rounded-full bg-board-700 overflow-hidden">
+                      <span
+                        className="absolute inset-y-0 left-0 bg-ult"
+                        style={{ width: `${Math.min(100, opponentUltCharge)}%` }}
+                      />
+                    </span>
+                    {opponentUltCharge >= MAX_ULT_CHARGE ? 'ULT!' : ''}
                   </span>
                 </span>
               )}
@@ -553,8 +583,12 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                           +{act.waitBefore.toFixed(1)}s
                         </span>
                       )}
-                      <span className="text-slate-100 font-medium">
-                        {sk.shortName}
+                      <span
+                        className="inline-flex"
+                        style={{ color: sk.accentColor }}
+                        title={sk.name}
+                      >
+                        <SkillIcon skillId={act.skillId} className="w-5 h-5 sm:w-4 sm:h-4" />
                       </span>
                       {phase === 'plot' && (
                         <button
@@ -570,20 +604,41 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                   );
                 })
               ) : (
-                <span className="text-sm sm:text-[11px] text-slate-400 truncate">
+                <span data-gesture-cue="true" className="inline-flex items-center gap-2 text-sm sm:text-[11px] text-slate-300">
                   {swipeSkill && (
-                    <>
-                      なぞる <strong style={{ color: swipeSkill.accentColor }}>{swipeSkill.shortName}</strong>
-                    </>
+                    <span
+                      className="ks-chip gap-1.5 max-sm:min-h-[34px]"
+                      title={`なぞる: ${swipeSkill.name}`}
+                      aria-label={`なぞる: ${swipeSkill.shortName}`}
+                    >
+                      <Spline aria-hidden="true" className="w-4 h-4 text-slate-300" />
+                      <span style={{ color: swipeSkill.accentColor }}>
+                        <SkillIcon skillId={swipeSkill.id} className="w-5 h-5 sm:w-4 sm:h-4" />
+                      </span>
+                    </span>
                   )}
                   {tapSkill && (
-                    <>
-                      {' · '}タップ <strong style={{ color: tapSkill.accentColor }}>{tapSkill.shortName}</strong>
-                    </>
+                    <span
+                      className="ks-chip gap-1.5 max-sm:min-h-[34px]"
+                      title={`タップ: ${tapSkill.name}`}
+                      aria-label={`タップ: ${tapSkill.shortName}`}
+                    >
+                      <Pointer aria-hidden="true" className="w-4 h-4 text-slate-300" />
+                      <span style={{ color: tapSkill.accentColor }}>
+                        <SkillIcon skillId={tapSkill.id} className="w-5 h-5 sm:w-4 sm:h-4" />
+                      </span>
+                    </span>
                   )}
                   {ultReady && (
-                    <span className="text-ult font-bold">
-                      {' · '}長押 {ultDef.shortName}
+                    <span
+                      className="ks-chip gap-1.5 max-sm:min-h-[34px] !border-ult/70 ks-ult-ready"
+                      title={`長押し＋なぞる: ${ultDef.name}`}
+                      aria-label={`長押し: ${ultDef.shortName}`}
+                    >
+                      <Hand aria-hidden="true" className="w-4 h-4 text-ult-soft" />
+                      <span style={{ color: ultDef.accentColor }}>
+                        <SkillIcon skillId={ultDef.id} className="w-5 h-5 sm:w-4 sm:h-4" />
+                      </span>
                     </span>
                   )}
                 </span>
@@ -719,23 +774,21 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                 }`}
                 title="次の技を0.4秒ずつ遅らせる (W)"
               >
-                {pendingDelay > 0 ? (
-                  `+${pendingDelay.toFixed(1)}s`
-                ) : (
-                  <>
-                    <span className="sm:hidden">+0.4s</span>
-                    <span className="hidden sm:inline">+0.4s待機</span>
-                  </>
-                )}
+                <Hourglass aria-hidden="true" className="w-4 h-4 shrink-0" />
+                <span className="font-mono-num">
+                  {pendingDelay > 0 ? `+${pendingDelay.toFixed(1)}` : '+0.4'}
+                </span>
               </button>
 
               <button
                 type="button"
                 disabled={phase === 'resolving' || plottedActions.length === 0}
                 onClick={onUndo}
-                className="ks-btn ks-btn-sm ks-btn-ghost min-h-[46px] sm:min-h-[38px] px-2.5 text-sm sm:text-xs shrink-0 land:flex-1"
+                aria-label="1手戻す"
+                title="1手戻す (Z)"
+                className="ks-btn ks-btn-sm ks-btn-ghost min-h-[46px] sm:min-h-[38px] min-w-[46px] sm:min-w-[38px] px-2.5 text-sm sm:text-xs shrink-0 land:flex-1"
               >
-                戻す
+                <Undo2 aria-hidden="true" className="w-5 h-5 sm:w-4 sm:h-4" />
               </button>
 
               {plottedActions.length >= 2 && (
@@ -743,9 +796,11 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                   type="button"
                   disabled={phase === 'resolving'}
                   onClick={onClear}
+                  aria-label="全部消す"
+                  title="全部消す (C)"
                   className="ks-btn ks-btn-sm ks-btn-ghost hidden sm:inline-flex min-h-[38px] shrink-0 hover:!border-danger/60 hover:!text-danger"
                 >
-                  消去
+                  <Trash2 aria-hidden="true" className="w-4 h-4" />
                 </button>
               )}
 
@@ -763,15 +818,18 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                       : 'ks-btn-primary'
                 }`}
               >
-                {isReplaying
-                  ? 'スキップ'
-                  : confirmEmptyExecute
-                    ? 'もう一度で待機実行'
-                    : phase === 'resolving'
-                    ? '解決中...'
-                    : isLocalPvp && localPlotStage === 'p1_plot'
-                      ? `1P確定 (${plottedActions.length}/${MAX_AP})`
-                      : `実行 (${plottedActions.length}/${MAX_AP})`}
+                {isReplaying ? (
+                  'スキップ'
+                ) : confirmEmptyExecute ? (
+                  'もう一度で実行'
+                ) : phase === 'resolving' ? (
+                  '…'
+                ) : (
+                  <>
+                    <Play aria-hidden="true" className="w-4 h-4 shrink-0 fill-current" />
+                    {isLocalPvp && localPlotStage === 'p1_plot' ? '1P確定' : '実行'}
+                  </>
+                )}
               </button>
             </div>
           </div>

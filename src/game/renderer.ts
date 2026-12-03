@@ -381,7 +381,7 @@ export class ArenaVfxPool {
       ctx.font = scaledFont('700 14px "Outfit", "Noto Sans JP", sans-serif');
       ctx.textAlign = 'center';
       ctx.lineWidth = 4;
-      ctx.strokeStyle = '#090D16';
+      ctx.strokeStyle = PALETTE.board[950];
       ctx.strokeText(l.text, l.x, l.y);
       ctx.fillStyle = l.color;
       ctx.fillText(l.text, l.x, l.y);
@@ -429,15 +429,24 @@ function drawArenaSurface(ctx: CanvasRenderingContext2D, turn: number) {
         cachedArenaTurn = turn;
       }
     }
+    clearWholeCanvas(ctx);
     ctx.drawImage(cachedArenaCanvas, 0, 0);
     return;
   }
+  clearWholeCanvas(ctx);
   paintArenaSurface(ctx, turn);
 }
 
+/** 盤の外（四隅）は透明にして、ページ背景の光をそのまま見せる */
+function clearWholeCanvas(ctx: CanvasRenderingContext2D) {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.restore();
+}
+
 function paintArenaSurface(ctx: CanvasRenderingContext2D, turn: number) {
-  ctx.fillStyle = PALETTE.board[900];
-  ctx.fillRect(0, 0, ARENA_SIZE, ARENA_SIZE);
+  ctx.clearRect(0, 0, ARENA_SIZE, ARENA_SIZE);
 
   // Outer floor disc
   const grad = ctx.createRadialGradient(
@@ -889,7 +898,7 @@ function drawPlottedAction(
     }
 
     if (splitPt) {
-      ctx.fillStyle = '#0B111B';
+      ctx.fillStyle = PALETTE.board[900];
       ctx.strokeStyle = '#2DD4BF';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1009,7 +1018,7 @@ function drawPlottedAction(
           const alpha = (tick - a.t) / (b.t - a.t);
           const tx = a.x + (b.x - a.x) * alpha;
           const ty = a.y + (b.y - a.y) * alpha;
-          ctx.fillStyle = '#0B111B';
+          ctx.fillStyle = PALETTE.board[900];
           ctx.strokeStyle = color;
           ctx.lineWidth = 1.5;
           ctx.beginPath();
@@ -1047,7 +1056,7 @@ function drawOrderBadge(
   waitBefore = 0
 ) {
   ctx.save();
-  ctx.fillStyle = '#0B111B';
+  ctx.fillStyle = PALETTE.board[900];
   ctx.strokeStyle = color;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -1065,7 +1074,7 @@ function drawOrderBadge(
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 4;
-    ctx.strokeStyle = '#0B111B';
+    ctx.strokeStyle = PALETTE.board[900];
     ctx.strokeText(`+${waitBefore.toFixed(1)}s`, x + 14, y - 4);
     ctx.fillStyle = '#FCD34D';
     ctx.fillText(`+${waitBefore.toFixed(1)}s`, x + 14, y - 4);
@@ -1144,7 +1153,7 @@ export function renderPlotScene(params: {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(11, 17, 27, 0.9)';
+    ctx.strokeStyle = 'rgba(29, 37, 102, 0.9)';
     const rangeLabel = `盾展開範囲 r${SHIELD_DEPLOY_RADIUS}`;
     ctx.strokeText(rangeLabel, params.anchorPos.x, labelY);
     ctx.fillStyle = isDrawingShield
@@ -1229,7 +1238,7 @@ export function renderPlotScene(params: {
     const label = '長押し → ULT解放';
     ctx.font = scaledFont('700 10px "Noto Sans JP", sans-serif');
     const boxW = ctx.measureText(label).width + 14;
-    ctx.fillStyle = 'rgba(11, 17, 27, 0.92)';
+    ctx.fillStyle = 'rgba(29, 37, 102, 0.92)';
     ctx.strokeStyle = '#E879F9';
     ctx.lineWidth = 1.25;
     ctx.beginPath();
@@ -1286,7 +1295,7 @@ export function renderPlotScene(params: {
       const callout = `${armedDraftSkill.shortName} · 範囲指定`;
       ctx.font = scaledFont('700 11px "Noto Sans JP", sans-serif');
       const boxW = ctx.measureText(callout).width + 16;
-      ctx.fillStyle = '#0B111B';
+      ctx.fillStyle = PALETTE.board[900];
       ctx.strokeStyle = armedDraftSkill.accentColor;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -1317,7 +1326,7 @@ export function renderPlotScene(params: {
     ctx.font = scaledFont('700 10.5px "Noto Sans JP", sans-serif');
     const boxW = ctx.measureText(label).width + 16;
     const pillX = Math.max(boxW / 2 + 10, Math.min(ARENA_SIZE - boxW / 2 - 10, holdPos.x));
-    ctx.fillStyle = '#0B111B';
+    ctx.fillStyle = PALETTE.board[900];
     ctx.strokeStyle = armedDraftSkill.accentColor;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -1452,7 +1461,7 @@ export function renderPlotScene(params: {
     const boxH = 22;
 
     ctx.globalAlpha = 0.94;
-    ctx.fillStyle = '#0B111B';
+    ctx.fillStyle = PALETTE.board[900];
     ctx.strokeStyle = skill.accentColor;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -1483,7 +1492,7 @@ export function renderPlotScene(params: {
     ctx.font = scaledFont('700 10px "Noto Sans JP", sans-serif');
     ctx.textAlign = 'center';
     ctx.lineWidth = 3;
-    ctx.strokeStyle = '#090D16';
+    ctx.strokeStyle = PALETTE.board[950];
     const label = `${sk.shortName}`;
     ctx.strokeText(label, params.hoverPos.x, params.hoverPos.y - 16);
     ctx.fillStyle = sk.accentColor;

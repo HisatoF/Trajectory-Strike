@@ -65,6 +65,13 @@ interface BattleHudProps {
   replayTotalTurns?: number;
   onStartReplay: () => void;
   onStopReplay: () => void;
+  /** リプレイ再生速度（0.5 / 1 / 2） */
+  replaySpeed?: number;
+  onChangeReplaySpeed?: (speed: number) => void;
+  /** リプレイ履歴に記録されたターン番号一覧（頭出し用） */
+  replayTurnNumbers?: number[];
+  /** 指定インデックスのターン先頭へ頭出しする */
+  onSeekReplayTurn?: (turnIndex: number) => void;
   activePuzzle: PuzzleDef | null;
   puzzleCount: number;
   gauntletStage?: number | null;
@@ -111,6 +118,10 @@ export const BattleHud: React.FC<BattleHudProps> = ({
   replayTotalTurns = 0,
   onStartReplay,
   onStopReplay,
+  replaySpeed = 1,
+  onChangeReplaySpeed,
+  replayTurnNumbers = [],
+  onSeekReplayTurn,
   activePuzzle,
   gauntletStage = null,
   gauntletTotal = 3,
@@ -334,6 +345,90 @@ export const BattleHud: React.FC<BattleHudProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Replay controls: speed change + turn seek (頭出し) */}
+      {isReplaying && (
+        <div
+          className="w-full max-w-5xl mx-auto pointer-events-auto"
+          data-replay-controls="true"
+        >
+          <div className="bg-[#0F172A]/95 backdrop-blur-md border border-amber-400/40 rounded-xl px-2.5 py-1.5 flex items-center gap-2 shadow-2xl">
+            <button
+              type="button"
+              data-replay-prev-turn="true"
+              disabled={!onSeekReplayTurn || replayTurnNumbers.indexOf(replayTurnNumber ?? -1) <= 0}
+              onClick={() =>
+                onSeekReplayTurn?.(
+                  Math.max(0, replayTurnNumbers.indexOf(replayTurnNumber ?? -1) - 1)
+                )
+              }
+              className="min-h-[36px] px-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-xs font-bold whitespace-nowrap cursor-pointer active:scale-95 transition-transform duration-100 disabled:opacity-40"
+            >
+              ◀ 前のターン
+            </button>
+            <label className="flex items-center gap-1.5 text-[11px] text-slate-400 whitespace-nowrap">
+              ターン
+              <select
+                data-replay-turn-select="true"
+                aria-label="リプレイのターン頭出し"
+                value={Math.max(0, replayTurnNumbers.indexOf(replayTurnNumber ?? -1))}
+                disabled={!onSeekReplayTurn || replayTurnNumbers.length === 0}
+                onChange={(e) => onSeekReplayTurn?.(Number(e.target.value))}
+                className="min-h-[36px] rounded-lg bg-slate-900 border border-slate-700 text-slate-100 font-mono-num text-xs px-1.5 cursor-pointer disabled:opacity-40"
+              >
+                {replayTurnNumbers.map((t, idx) => (
+                  <option key={t} value={idx}>
+                    TURN {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              data-replay-next-turn="true"
+              disabled={
+                !onSeekReplayTurn ||
+                replayTurnNumbers.indexOf(replayTurnNumber ?? -1) >=
+                  replayTurnNumbers.length - 1
+              }
+              onClick={() =>
+                onSeekReplayTurn?.(
+                  Math.min(
+                    replayTurnNumbers.length - 1,
+                    replayTurnNumbers.indexOf(replayTurnNumber ?? -1) + 1
+                  )
+                )
+              }
+              className="min-h-[36px] px-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-xs font-bold whitespace-nowrap cursor-pointer active:scale-95 transition-transform duration-100 disabled:opacity-40"
+            >
+              次のターン ▶
+            </button>
+            <div
+              className="flex items-center gap-1 ml-auto"
+              role="group"
+              aria-label="リプレイ再生速度"
+            >
+              {[0.5, 1, 2].map((speed) => (
+                <button
+                  key={speed}
+                  type="button"
+                  data-replay-speed={speed}
+                  aria-pressed={replaySpeed === speed}
+                  disabled={!onChangeReplaySpeed}
+                  onClick={() => onChangeReplaySpeed?.(speed)}
+                  className={`min-h-[36px] px-2.5 rounded-lg border font-mono-num text-xs font-bold whitespace-nowrap cursor-pointer active:scale-95 transition-transform duration-100 disabled:opacity-40 ${
+                    replaySpeed === speed
+                      ? 'bg-amber-400 text-slate-950 border-amber-300'
+                      : 'bg-slate-900 border-slate-700 text-slate-300'
+                  }`}
+                >
+                  ×{speed}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* BOTTOM TACTICAL DOCK: Resources (AP/INK) + Plotted Sequence + Equipped Icons + Controls */}
       <div className="w-full max-w-5xl mx-auto pointer-events-auto">

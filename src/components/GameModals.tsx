@@ -85,7 +85,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               armed === 'title' ? 'bg-danger/20 !border-danger/70 text-danger font-bold' : 'ks-btn-ghost'
             }`}
           >
-            {armed === 'title' ? 'もう一度タップで対戦をやめる' : '編成画面へ戻る'}
+            {armed === 'title' ? 'もう一度タップで対戦をやめる' : 'メニューへ戻る'}
           </button>
         </div>
       </div>
@@ -503,7 +503,7 @@ export const PuzzleResultModal: React.FC<PuzzleResultModalProps> = ({
             onClick={onBackToTitle}
             className="ks-btn ks-btn-md ks-btn-ghost"
           >
-            編成画面へ戻る
+            メニューへ戻る
           </button>
         </div>
       </div>
@@ -595,7 +595,7 @@ export const SurvivalStageModal: React.FC<SurvivalStageModalProps> = ({
             onClick={onBackToTitle}
             className="ks-btn ks-btn-md ks-btn-ghost"
           >
-            編成画面へ戻る
+            メニューへ戻る
           </button>
         </div>
       </div>

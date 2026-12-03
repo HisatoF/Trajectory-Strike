@@ -8,7 +8,7 @@ import {
   PuzzleResultModal,
   SurvivalStageModal,
 } from './components/GameModals';
-import { TitleScreen } from './components/TitleScreen';
+import { MenuView, TitleScreen } from './components/TitleScreen';
 import {
   GAUNTLET_STAGES,
   generateCpuActions,
@@ -232,6 +232,8 @@ export default function App() {
 
   // Match HUD state
   const [turn, setTurn] = useState(1);
+  // メニュー内の現在画面（対戦から戻ったとき直前の画面に戻す）
+  const [menuView, setMenuView] = useState<MenuView>('home');
   const [coachSeen, setCoachSeen] = useState<boolean>(() => loadCoachSeen());
   const [phase, setPhase] = useState<TurnPhase>('plot');
   const [localPlotStage, setLocalPlotStage] =
@@ -2592,6 +2594,8 @@ export default function App() {
       {/* Title Screen Overlay */}
       {screenState === 'title' && (
         <TitleScreen
+          view={menuView}
+          onChangeView={setMenuView}
           selectedLoadout={playerLoadout}
           onToggleSkill={handleToggleSkill}
           selectedUlt={playerUltId}

@@ -26,7 +26,7 @@ import {
   isSkinUnlocked,
   isUltUnlocked,
 } from '../game/progression';
-import { Lock } from 'lucide-react';
+import { BookOpen, ChevronLeft, Layers, Lock, Puzzle, Swords, Trophy } from 'lucide-react';
 import { PALETTE } from '../design/tokens';
 import { SkillIcon } from './SkillIcon';
 
@@ -39,7 +39,12 @@ const LockMark: React.FC<{ className?: string }> = ({ className = '' }) => (
   />
 );
 
+/** メニュー内の画面。対戦から戻ったときも直前の画面に戻すため App 側で保持する */
+export type MenuView = 'home' | 'versus' | 'loadout' | 'puzzles' | 'records';
+
 interface TitleScreenProps {
+  view: MenuView;
+  onChangeView: (view: MenuView) => void;
   selectedLoadout: CoreSkillId[];
   onToggleSkill: (id: CoreSkillId) => void;
   selectedUlt: UltSkillId;
@@ -78,6 +83,8 @@ const OPPONENT_OPTIONS: {
 ];
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
+  view,
+  onChangeView,
   selectedLoadout,
   onToggleSkill,
   selectedUlt,
@@ -99,6 +106,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onSelectSkin,
 }) => {
   const [editingSide, setEditingSide] = useState<'p1' | 'p2'>('p1');
+  // 編成画面から戻る先（ホーム or 対戦設定）
+  const [loadoutReturn, setLoadoutReturn] = useState<MenuView>('home');
+  const openLoadout = (side: 'p1' | 'p2', from: MenuView) => {
+    setEditingSide(side);
+    setLoadoutReturn(from);
+    onChangeView('loadout');
+  };
   const [activeCategory, setActiveCategory] = useState<SkillBrowserTab>('swipe');
   const [inspectedSkillId, setInspectedSkillId] = useState<SkillId>(
     selectedLoadout[0] ?? 'dash_slash'
@@ -234,15 +248,301 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   );
   const unlockedCount = unlockCatalog.filter((d) => d.unlocked).length;
 
+  const VIEW_TITLE: Record<Exclude<MenuView, 'home'>, string> = {
+    versus: '対戦',
+    loadout: '編成',
+    puzzles: '詰めデュエル',
+    records: '記録',
+  };
+  const goBack = () =>
+    onChangeView(view === 'loadout' ? loadoutReturn : 'home');
+
+  // 装備3枠のミニ表示（押すと編成画面へ）
+  const renderLoadoutSummary = (side: 'p1' | 'p2', from: MenuView) => {
+    const lo = side === 'p1' ? selectedLoadout : p2Loadout;
+    const ult = side === 'p1' ? selectedUlt : p2Ult;
+    const ids: SkillId[] = [...lo, ult];
+    return (
+      <button
+        type="button"
+        data-loadout-summary={side}
+        onClick={() => openLoadout(side, from)}
+        className={`w-full flex items-center gap-3 rounded-[var(--radius-control)] border px-3 py-2.5 bg-board-800/80 active:scale-[0.99] transition-transform ${
+          side === 'p2' ? 'border-p2/50' : 'border-p1/40'
+        }`}
+      >
+        <span
+          className={`ks-eyebrow ${side === 'p2' ? 'text-p2' : 'text-p1'}`}
+        >
+          {isLocalPvp ? (side === 'p1' ? '1P' : '2P') : '装備'}
+        </span>
+        <span className="flex items-center gap-2 flex-1 min-w-0">
+          {ids.map((id) => (
+            <span
+              key={id}
+              title={SKILLS[id].name}
+              className="w-10 h-10 rounded-[var(--radius-chip)] border flex items-center justify-center shrink-0"
+              style={{
+                color: SKILLS[id].accentColor,
+                borderColor: `${SKILLS[id].accentColor}70`,
+                backgroundColor: PALETTE.board[900],
+              }}
+            >
+              <SkillIcon skillId={id} className="w-5 h-5" />
+            </span>
+          ))}
+        </span>
+        <Layers aria-hidden="true" className="w-5 h-5 text-slate-300 shrink-0" />
+        <span className="sr-only">編成を変更</span>
+      </button>
+    );
+  };
+
+  const header =
+    view === 'home' ? null : (
+      <div className="shrink-0 w-full px-3 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 land:pl-[max(1rem,env(safe-area-inset-left))] land:pr-[max(1rem,env(safe-area-inset-right))]">
+        <div className="w-full max-w-3xl mx-auto flex items-center gap-2">
+          <button
+            type="button"
+            data-nav-back="true"
+            onClick={goBack}
+            aria-label="戻る"
+            className="ks-btn ks-btn-ghost ks-btn-icon !w-11 !h-11"
+          >
+            <ChevronLeft aria-hidden="true" className="w-6 h-6" />
+          </button>
+          <h1 className="font-display text-xl font-bold text-slate-100">
+            {VIEW_TITLE[view]}
+          </h1>
+        </div>
+      </div>
+    );
+
+  const puzzleList = (
+    <div className="w-full max-w-3xl space-y-3">
+      {/* 課題の進捗メーター */}
+            <div className="flex items-center gap-2">
+              <div
+                className="flex-1 h-1.5 bg-board-700 rounded-full overflow-hidden"
+                role="progressbar"
+                aria-label="課題の進捗"
+                aria-valuemin={0}
+                aria-valuemax={PUZZLES.length}
+                aria-valuenow={clearedCount}
+              >
+                <div
+                  className="h-full bg-clear transition-[width] duration-500"
+                  style={{ width: `${(clearedCount / PUZZLES.length) * 100}%` }}
+                />
+              </div>
+              <span className="font-mono-num text-[11px] font-bold text-clear-soft whitespace-nowrap">
+                {clearedCount}/{PUZZLES.length}
+              </span>
+            </div>
+
+      <ol className="grid gap-2 sm:grid-cols-2">
+        {PUZZLES.map((pz, i) => {
+          const cleared = progress.clearedPuzzleIds.includes(pz.id);
+          const isNext = !allPuzzlesCleared && i === nextPuzzleIndex;
+          return (
+            <li key={pz.id}>
+              <button
+                type="button"
+                data-puzzle-index={i}
+                data-puzzle-cleared={cleared || undefined}
+                data-puzzle-next={isNext || undefined}
+                onClick={() => onStartPuzzle(i)}
+                className={`w-full flex items-center gap-3 text-left rounded-[var(--radius-control)] border px-3 py-2.5 min-h-[56px] active:scale-[0.99] transition-transform ${
+                  cleared
+                    ? 'bg-clear/10 border-clear/50'
+                    : isNext
+                      ? 'bg-board-800 border-chrono/80 ks-coach-pulse'
+                      : 'bg-board-850/80 border-board-700'
+                }`}
+              >
+                <span
+                  className={`font-mono-num font-bold text-lg w-8 text-center ${
+                    cleared ? 'text-clear-soft' : isNext ? 'text-chrono' : 'text-slate-400'
+                  }`}
+                >
+                  {cleared ? '✓' : String(i + 1).padStart(2, '0')}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold text-sm text-slate-100 truncate">
+                    {stripPuzzlePrefix(pz.title)}
+                  </span>
+                  <span className="block text-xs text-slate-400 truncate">
+                    {pz.goalSummary}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+
+  const records = (
+    <div className="ks-panel w-full max-w-3xl p-4 space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
+              <span className="font-bold text-slate-200">戦績</span>
+              <span className="text-slate-400">
+                3連戦{' '}
+                {progress.gauntletCleared
+                  ? '制覇済み'
+                  : progress.gauntletBestStage > 0
+                    ? `最高 STAGE ${progress.gauntletBestStage} 到達`
+                    : '未制覇'}
+                {' · '}
+                通算 <span className="font-mono-num">{progress.totalWins}</span> 勝
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs sm:text-[11px] font-bold text-slate-300 mr-1">
+                スキン（自機カラー）
+              </span>
+              {ALL_SKIN_IDS.map((skinId) => {
+                const skin = SKINS[skinId];
+                const skinLocked = !isSkinUnlocked(progress, skinId);
+                const skinSelected = progress.selectedSkinId === skinId;
+                return (
+                  <button
+                    key={skinId}
+                    type="button"
+                    data-skin={skinId}
+                    disabled={skinLocked}
+                    aria-pressed={skinSelected}
+                    title={skinLocked ? skin.unlockHint : skin.name}
+                    onClick={() => onSelectSkin(skinId)}
+                    className={`ks-chip min-h-[32px] px-2.5 gap-1.5 font-medium transition-colors ${
+                      skinSelected
+                        ? '!bg-board-800 !border-slate-300 text-slate-100'
+                        : 'text-slate-300'
+                    } ${skinLocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:!border-board-600'}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-3 h-3 rounded-full shrink-0 border border-white/30"
+                      style={{ backgroundColor: skin.color }}
+                    />
+                    {skinLocked && <LockMark />}
+                    {skin.name}
+                    {skinSelected ? '（使用中）' : ''}
+                  </button>
+                );
+              })}
+            </div>
+            <details open className="group text-xs sm:text-[11px] leading-snug" data-unlock-list="true">
+              <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 font-bold text-slate-300 hover:text-white rounded">
+                <span
+                  aria-hidden="true"
+                  className="inline-block transition-transform duration-150 group-open:rotate-90"
+                >
+                  ▸
+                </span>
+                解放状況
+                <span className="font-mono-num font-normal text-slate-400">
+                  {unlockedCount}/{unlockCatalog.length}
+                </span>
+              </summary>
+              <ul className="grid sm:grid-cols-2 gap-x-4 gap-y-1 mt-1.5">
+                {unlockCatalog.map((def) => (
+                  <li
+                    key={`${def.kind}:${def.id}`}
+                    className={`flex items-start gap-1 ${def.unlocked ? 'text-clear-soft' : 'text-slate-500'}`}
+                  >
+                    {def.unlocked ? (
+                      <span aria-hidden="true">✓</span>
+                    ) : (
+                      <LockMark className="mt-0.5" />
+                    )}
+                    <span>
+                      <span className="sr-only">{def.unlocked ? '解放済み' : '未解放'}：</span>
+                      {def.label}
+                      <span className="text-slate-500">（{def.conditionLabel}）</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+
+    </div>
+  );
+
+  const homeMenu = (
+    <div className="w-full max-w-md mx-auto grid grid-cols-2 gap-2">
+      <button
+        type="button"
+        data-menu="versus"
+        onClick={() => onChangeView('versus')}
+        className="col-span-2 ks-btn ks-btn-lg ks-btn-primary min-h-[60px] text-lg gap-2"
+      >
+        <Swords aria-hidden="true" className="w-6 h-6" />
+        対戦
+      </button>
+      <button
+        type="button"
+        data-menu="puzzles"
+        onClick={() => onChangeView('puzzles')}
+        className="ks-btn ks-btn-lg ks-btn-secondary min-h-[56px] gap-2 !text-chrono-soft"
+      >
+        <Puzzle aria-hidden="true" className="w-5 h-5" />
+        詰めデュエル
+        <span className="font-mono-num text-xs text-slate-400">
+          {clearedCount}/{PUZZLES.length}
+        </span>
+      </button>
+      <button
+        type="button"
+        data-survival-start="true"
+        disabled={selectedLoadout.length !== MAX_CORE_LOADOUT}
+        onClick={onStartSurvival}
+        className="ks-btn ks-btn-lg ks-btn-secondary min-h-[56px] gap-2 !text-clear-soft"
+      >
+        <Trophy aria-hidden="true" className="w-5 h-5" />
+        3連戦
+      </button>
+      <button
+        type="button"
+        data-menu="loadout"
+        onClick={() => openLoadout('p1', 'home')}
+        className="ks-btn ks-btn-md ks-btn-ghost gap-2"
+      >
+        <Layers aria-hidden="true" className="w-5 h-5" />
+        編成
+      </button>
+      <button
+        type="button"
+        data-menu="records"
+        onClick={() => onChangeView('records')}
+        className="ks-btn ks-btn-md ks-btn-ghost gap-2"
+      >
+        <BookOpen aria-hidden="true" className="w-5 h-5" />
+        記録
+      </button>
+    </div>
+  );
+
+  const dockClass =
+    'shrink-0 w-full bg-board-900/90 backdrop-blur-md border-t border-board-700/90 px-3 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] land:!py-1.5 land:!pb-[max(0.375rem,env(safe-area-inset-bottom))] land:pl-[max(1rem,env(safe-area-inset-left))] land:pr-[max(1rem,env(safe-area-inset-right))]';
+
   return (
-    <div className="fixed inset-0 z-20 flex flex-col justify-between pointer-events-auto">
-      {/* Main Setup Area */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 flex flex-col items-center land:pl-[max(1rem,env(safe-area-inset-left))] land:pr-[max(1rem,env(safe-area-inset-right))]">
+    <div className="fixed inset-0 z-20 flex flex-col pointer-events-auto" data-menu-view={view}>
+      {header}
+      <div
+        className={`flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 pb-4 flex flex-col items-center gap-3 land:pl-[max(1rem,env(safe-area-inset-left))] land:pr-[max(1rem,env(safe-area-inset-right))] ${
+          view === 'home' ? 'pt-[max(0.5rem,env(safe-area-inset-top))] justify-center' : ''
+        }`}
+      >
+        {view === 'home' && (
+          <>
         {/* Brand Header — 蒼と紅の軌跡が中央の金の菱形（決着点）で交わる */}
-        <div className="w-full max-w-5xl mt-auto flex flex-col items-center text-center shrink-0">
+        <div className="w-full max-w-5xl flex flex-col items-center text-center shrink-0">
           <svg
             viewBox="0 0 360 66"
-            className="w-56 sm:w-64 land:!w-36 h-auto"
+            className="w-64 sm:w-80 land:!w-44 h-auto"
             role="img"
             aria-label="軌跡デュエル KISEKI DUEL"
           >
@@ -298,10 +598,16 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </p>
         </div>
 
-        {/* Focused Deck Builder Surface */}
-        <div className="ks-panel w-full max-w-5xl mb-auto mt-2 sm:mt-3 p-3 sm:p-5 space-y-3.5 sm:space-y-4">
+            <div className="w-full max-w-md mt-4">
+              {renderLoadoutSummary('p1', 'home')}
+            </div>
+          </>
+        )}
+
+        {view === 'versus' && (
+          <div className="ks-panel w-full max-w-3xl p-3 sm:p-5 space-y-4">
           {/* 1. Compact Match Settings Bar */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pb-3 border-b border-board-700/90">
+          <div className="flex flex-col gap-2">
             <div
               className="ks-seg !grid grid-cols-3 gap-1 sm:!flex sm:flex-nowrap p-1"
               role="group"
@@ -332,29 +638,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
             <div className="flex items-center justify-between lg:justify-end gap-2">
               {isLocalPvp ? (
-                <div
-                  className="ks-seg !grid grid-cols-2 sm:!flex gap-1 flex-1 sm:flex-initial"
-                  role="group"
-                  aria-label="プレイヤー編成切替"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={activeTab === 'p1'}
-                    onClick={() => setEditingSide('p1')}
-                    className="ks-seg-item px-3 font-bold"
-                  >
-                    1P 編成
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={activeTab === 'p2'}
-                    data-tone="p2"
-                    onClick={() => setEditingSide('p2')}
-                    className="ks-seg-item px-3 font-bold"
-                  >
-                    2P 編成
-                  </button>
-                </div>
+                <span className="text-xs text-slate-400">1台で交互に操作</span>
               ) : opponentMode === 'dummy' ? (
                 <span className="text-xs text-slate-400">
                   直進ダミー（練習用）
@@ -398,6 +682,40 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </div>
           </div>
 
+            <div className="space-y-2">
+              {renderLoadoutSummary('p1', 'versus')}
+              {isLocalPvp && renderLoadoutSummary('p2', 'versus')}
+            </div>
+          </div>
+        )}
+
+        {view === 'loadout' && (
+          <div className="ks-panel w-full max-w-5xl p-3 sm:p-5 space-y-3.5 sm:space-y-4">
+            {isLocalPvp && (
+                <div
+                  className="ks-seg !grid grid-cols-2 sm:!flex gap-1 flex-1 sm:flex-initial"
+                  role="group"
+                  aria-label="プレイヤー編成切替"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={activeTab === 'p1'}
+                    onClick={() => setEditingSide('p1')}
+                    className="ks-seg-item px-3 font-bold"
+                  >
+                    1P 編成
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={activeTab === 'p2'}
+                    data-tone="p2"
+                    onClick={() => setEditingSide('p2')}
+                    className="ks-seg-item px-3 font-bold"
+                  >
+                    2P 編成
+                  </button>
+                </div>
+            )}
           {/* 2. Equipped 3-Slot Deck Strip (Focal Anchor — click a slot to edit it) */}
           <div>
             <div className="flex items-center justify-between text-xs mb-2">
@@ -547,211 +865,47 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <span className="min-w-0">{inspectedSkill.description}</span>
           </div>
 
-          {/* 5. Persistent Progress / Unlocks (localStorage) */}
-          <div
-            data-progress-panel="true"
-            className="pt-2.5 border-t border-board-700/80 space-y-2.5"
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
-              <span className="font-bold text-slate-200">詰めデュエル</span>
-              <span className="text-slate-400">
-                3連戦{' '}
-                {progress.gauntletCleared
-                  ? '制覇済み'
-                  : progress.gauntletBestStage > 0
-                    ? `最高 STAGE ${progress.gauntletBestStage} 到達`
-                    : '未制覇'}
-                {' · '}
-                通算 <span className="font-mono-num">{progress.totalWins}</span> 勝
-              </span>
-            </div>
-
-            {/* 課題の進捗メーター */}
-            <div className="flex items-center gap-2">
-              <div
-                className="flex-1 h-1.5 bg-board-700 rounded-full overflow-hidden"
-                role="progressbar"
-                aria-label="課題の進捗"
-                aria-valuemin={0}
-                aria-valuemax={PUZZLES.length}
-                aria-valuenow={clearedCount}
-              >
-                <div
-                  className="h-full bg-clear transition-[width] duration-500"
-                  style={{ width: `${(clearedCount / PUZZLES.length) * 100}%` }}
-                />
-              </div>
-              <span className="font-mono-num text-[11px] font-bold text-clear-soft whitespace-nowrap">
-                {clearedCount}/{PUZZLES.length}
-              </span>
-            </div>
-
-            {/* 課題番号のグリッド（題名はツールチップ / 読み上げで提示） */}
-            <div className="grid grid-cols-6 sm:grid-cols-12 gap-1.5">
-              {PUZZLES.map((pz, i) => {
-                const cleared = progress.clearedPuzzleIds.includes(pz.id);
-                const isNext = !allPuzzlesCleared && i === nextPuzzleIndex;
-                return (
-                  <button
-                    key={pz.id}
-                    type="button"
-                    data-puzzle-index={i}
-                    data-puzzle-cleared={cleared || undefined}
-                    data-puzzle-next={isNext || undefined}
-                    title={pz.title}
-                    aria-label={`${pz.title}${cleared ? '（クリア済み）' : ''}`}
-                    onClick={() => onStartPuzzle(i)}
-                    className={`ks-chip justify-center min-h-[34px] font-mono-num font-bold cursor-pointer transition-colors ${
-                      cleared
-                        ? '!bg-clear/15 !border-clear/60 text-clear-soft'
-                        : isNext
-                          ? '!border-chrono/80 text-chrono'
-                          : 'text-slate-400 hover:!border-board-600 hover:text-slate-200'
-                    }`}
-                  >
-                    {cleared && (
-                      <span aria-hidden="true" className="text-[10px]">
-                        ✓
-                      </span>
-                    )}
-                    {String(i + 1).padStart(2, '0')}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="max-sm:hidden text-xs sm:text-[11px] text-slate-400 truncate">
-              {allPuzzlesCleared ? (
-                <span className="text-clear-soft">全課題クリア！ 番号を押すと再挑戦できます</span>
-              ) : (
-                <>
-                  次の課題：
-                  <span className="text-slate-200 font-medium">
-                    {String(nextPuzzleIndex + 1).padStart(2, '0')} {stripPuzzlePrefix(nextPuzzle.title)}
-                  </span>
-                </>
-              )}
-            </p>
-
-            <details className="group text-xs sm:text-[11px] leading-snug" data-unlock-list="true">
-              <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 font-bold text-slate-300 hover:text-white rounded">
-                <span
-                  aria-hidden="true"
-                  className="inline-block transition-transform duration-150 group-open:rotate-90"
-                >
-                  ▸
-                </span>
-                解放状況
-                <span className="font-mono-num font-normal text-slate-400">
-                  {unlockedCount}/{unlockCatalog.length}
-                </span>
-              </summary>
-              <ul className="grid sm:grid-cols-2 gap-x-4 gap-y-1 mt-1.5">
-                {unlockCatalog.map((def) => (
-                  <li
-                    key={`${def.kind}:${def.id}`}
-                    className={`flex items-start gap-1 ${def.unlocked ? 'text-clear-soft' : 'text-slate-500'}`}
-                  >
-                    {def.unlocked ? (
-                      <span aria-hidden="true">✓</span>
-                    ) : (
-                      <LockMark className="mt-0.5" />
-                    )}
-                    <span>
-                      <span className="sr-only">{def.unlocked ? '解放済み' : '未解放'}：</span>
-                      {def.label}
-                      <span className="text-slate-500">（{def.conditionLabel}）</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </details>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs sm:text-[11px] font-bold text-slate-300 mr-1">
-                スキン（自機カラー）
-              </span>
-              {ALL_SKIN_IDS.map((skinId) => {
-                const skin = SKINS[skinId];
-                const skinLocked = !isSkinUnlocked(progress, skinId);
-                const skinSelected = progress.selectedSkinId === skinId;
-                return (
-                  <button
-                    key={skinId}
-                    type="button"
-                    data-skin={skinId}
-                    disabled={skinLocked}
-                    aria-pressed={skinSelected}
-                    title={skinLocked ? skin.unlockHint : skin.name}
-                    onClick={() => onSelectSkin(skinId)}
-                    className={`ks-chip min-h-[32px] px-2.5 gap-1.5 font-medium transition-colors ${
-                      skinSelected
-                        ? '!bg-board-800 !border-slate-300 text-slate-100'
-                        : 'text-slate-300'
-                    } ${skinLocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:!border-board-600'}`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="w-3 h-3 rounded-full shrink-0 border border-white/30"
-                      style={{ backgroundColor: skin.color }}
-                    />
-                    {skinLocked && <LockMark />}
-                    {skin.name}
-                    {skinSelected ? '（使用中）' : ''}
-                  </button>
-                );
-              })}
-            </div>
           </div>
-        </div>
+        )}
+
+        {view === 'puzzles' && puzzleList}
+        {view === 'records' && records}
       </div>
 
-      {/* Clean Bottom CTA Dock */}
-      <div className="shrink-0 w-full bg-board-900/95 backdrop-blur-md border-t border-board-700/90 px-3 sm:px-6 py-2.5 pb-[max(0.6rem,env(safe-area-inset-bottom))] land:!py-1.5 land:!pb-[max(0.375rem,env(safe-area-inset-bottom))] land:pl-[max(1rem,env(safe-area-inset-left))] land:pr-[max(1rem,env(safe-area-inset-right))]">
-        <div className="w-full max-w-5xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-4">
-          <div className="hidden sm:flex touch:!hidden items-center gap-2 text-xs text-slate-400 truncate">
-            <span>
-              キー操作: <kbd className="font-mono-num text-slate-300">W</kbd> 待機 ·{' '}
-              <kbd className="font-mono-num text-slate-300">Z</kbd> 戻す ·{' '}
-              <kbd className="font-mono-num text-slate-300">Space</kbd> 実行
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
-            <button
-              type="button"
-              data-puzzle-start="true"
-              onClick={() => onStartPuzzle(allPuzzlesCleared ? 0 : nextPuzzleIndex)}
-              title={nextPuzzle.title}
-              className="ks-btn ks-btn-lg land:!min-h-[40px] land:!py-1.5 ks-btn-ghost px-3 sm:px-4 font-medium text-xs sm:text-sm shrink-0 hover:!text-chrono"
-            >
-              詰めデュエル
-              <span className="font-mono-num text-[11px] text-slate-500">
-                {allPuzzlesCleared ? '✓' : String(nextPuzzleIndex + 1).padStart(2, '0')}
-              </span>
-            </button>
-            <button
-              type="button"
-              data-survival-start="true"
-              disabled={selectedLoadout.length !== MAX_CORE_LOADOUT}
-              onClick={onStartSurvival}
-              className="ks-btn ks-btn-lg land:!min-h-[40px] land:!py-1.5 ks-btn-ghost px-3 sm:px-4 font-medium text-xs sm:text-sm shrink-0 hover:!text-clear-soft"
-            >
-              3連戦
-            </button>
+      {view === 'home' && <div className={dockClass}>{homeMenu}</div>}
+      {view === 'versus' && (
+        <div className={dockClass}>
+          <div className="w-full max-w-md mx-auto">
             <button
               type="button"
               data-start="true"
               disabled={!isReady}
               onClick={onStartBattle}
-              className={`ks-btn ks-btn-lg land:!min-h-[40px] land:!py-1.5 flex-1 sm:flex-initial px-6 sm:px-10 text-sm sm:text-base shrink-0 ${
+              className={`ks-btn ks-btn-lg w-full min-h-[56px] text-lg gap-2 ${
                 isLocalPvp ? 'ks-btn-p2' : 'ks-btn-primary'
               }`}
             >
+              <Swords aria-hidden="true" className="w-6 h-6" />
               {isLocalPvp ? '2P対戦開始' : '対戦開始'}
             </button>
           </div>
         </div>
-      </div>
+      )}
+      {view === 'loadout' && (
+        <div className={dockClass}>
+          <div className="w-full max-w-md mx-auto">
+            <button
+              type="button"
+              data-loadout-done="true"
+              disabled={activeLoadout.length !== MAX_CORE_LOADOUT}
+              onClick={goBack}
+              className="ks-btn ks-btn-lg ks-btn-primary w-full min-h-[52px]"
+            >
+              {activeLoadout.length === MAX_CORE_LOADOUT ? '決定' : `あと${MAX_CORE_LOADOUT - activeLoadout.length}つ選ぶ`}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

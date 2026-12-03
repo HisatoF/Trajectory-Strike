@@ -15,6 +15,17 @@ import {
   SkillId,
   UltSkillId,
 } from '../game/types';
+import { PUZZLES } from '../game/puzzles';
+import {
+  ALL_SKIN_IDS,
+  SKINS,
+  SkinId,
+  ProgressState,
+  getUnlockCatalog,
+  isOpponentModeUnlocked,
+  isSkinUnlocked,
+  isUltUnlocked,
+} from '../game/progression';
 import { SkillIcon } from './SkillIcon';
 
 interface TitleScreenProps {
@@ -35,6 +46,8 @@ interface TitleScreenProps {
   onStartBattle: () => void;
   onStartSurvival: () => void;
   onStartPuzzle: (index: number) => void;
+  progress: ProgressState;
+  onSelectSkin: (id: SkinId) => void;
 }
 
 type SkillBrowserTab = 'swipe' | 'tap' | 'ult';
@@ -71,6 +84,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStartBattle,
   onStartSurvival,
   onStartPuzzle,
+  progress,
+  onSelectSkin,
 }) => {
   const [editingSide, setEditingSide] = useState<'p1' | 'p2'>('p1');
   const [activeCategory, setActiveCategory] = useState<SkillBrowserTab>('swipe');
@@ -254,10 +269,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               role="group"
               aria-label="対戦モード選択"
             >
-              {OPPONENT_OPTIONS.map((opt) => (
+              {OPPONENT_OPTIONS.map((opt) => {
+                const modeLocked = !isOpponentModeUnlocked(progress, opt.id);
+                return (
                 <button
                   key={opt.id}
                   type="button"
+                  disabled={modeLocked}
+                  title={modeLocked ? '課題クリアで解放' : undefined}
                   onClick={() => onChangeOpponentMode(opt.id)}
                   className={`min-h-[36px] sm:min-h-0 px-1.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     opponentMode === opt.id
@@ -268,9 +287,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   }`}
                 >
                   <span className="sm:hidden">{opt.mobileLabel}</span>
-                  <span className="hidden sm:inline">{opt.label}</span>
+                  <span className="hidden sm:inline">
+                    {modeLocked ? `🔒${opt.label}` : opt.label}
+                  </span>
                 </button>
-              ))}
+                );
+              })}
             </div>
 
             <div className="flex items-center justify-between lg:justify-end gap-2">
@@ -424,6 +446,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               {catalogIds.map((id) => {
                 const sk = SKILLS[id];
                 const isUlt = Boolean(sk.isUlt);
+                const locked =
+                  isUlt && !isUltUnlocked(progress, id as UltSkillId);
                 const selected = isUlt
                   ? activeUlt === id
                   : activeLoadout.includes(id as CoreSkillId);
@@ -432,6 +456,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     key={id}
                     type="button"
                     data-skill-tile={id}
+                    data-locked={locked || undefined}
+                    disabled={locked}
                     aria-pressed={selected}
                     onClick={() => {
                       setInspectedSkillId(id);
@@ -441,7 +467,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                         handleToggle(id as CoreSkillId);
                       }
                     }}
-                    className={`text-left px-2.5 py-2.5 sm:px-3 sm:py-3 rounded-xl border transition-all duration-100 active:scale-[0.98] cursor-pointer flex items-center gap-2.5 min-h-[54px] ${
+                    className={`text-left px-2.5 py-2.5 sm:px-3 sm:py-3 rounded-xl border transition-all duration-100 active:scale-[0.98] cursor-pointer flex items-center gap-2.5 min-h-[54px] ${locked ? 'opacity-50 cursor-not-allowed ' : ''}${
                       selected
                         ? isUlt
                           ? 'bg-purple-950/45 border-purple-400 text-slate-100'
@@ -471,8 +497,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                         </span>
                       </div>
                       <div className="text-[10.5px] sm:text-[11px] text-slate-400 truncate mt-0.5">
-                        <span className="sm:hidden">{MOBILE_ROLE_TAG[id]}</span>
-                        <span className="hidden sm:inline">{sk.tacticalRole}</span>
+                        {locked ? (
+                          <span>🔒 課題クリアで解放</span>
+                        ) : (
+                          <>
+                            <span className="sm:hidden">{MOBILE_ROLE_TAG[id]}</span>
+                            <span className="hidden sm:inline">{sk.tacticalRole}</span>
+                          </>
+                        )}
                       </div>
                     </div>
                   </button>
@@ -496,6 +528,104 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               —
             </span>
             <span className="min-w-0">{inspectedSkill.description}</span>
+          </div>
+
+          {/* 5. Persistent Progress / Unlocks (localStorage) */}
+          <div
+            data-progress-panel="true"
+            className="pt-2.5 border-t border-slate-800/80 space-y-2.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-slate-200">進行度・解放状況</span>
+              <span className="text-slate-400">
+                課題 {progress.clearedPuzzleIds.length}/{PUZZLES.length} クリア
+                {' · '}
+                3連戦{' '}
+                {progress.gauntletCleared
+                  ? '制覇済み'
+                  : progress.gauntletBestStage > 0
+                    ? `最高 STAGE ${progress.gauntletBestStage} 到達`
+                    : '未制覇'}
+                {' · '}
+                通算 {progress.totalWins} 勝
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {PUZZLES.map((pz, i) => {
+                const cleared = progress.clearedPuzzleIds.includes(pz.id);
+                return (
+                  <button
+                    key={pz.id}
+                    type="button"
+                    data-puzzle-index={i}
+                    data-puzzle-cleared={cleared || undefined}
+                    onClick={() => onStartPuzzle(i)}
+                    className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
+                      cleared
+                        ? 'bg-emerald-500/15 border-emerald-400/60 text-emerald-300'
+                        : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600'
+                    }`}
+                  >
+                    {cleared ? '✓ ' : ''}
+                    {pz.title}
+                  </button>
+                );
+              })}
+            </div>
+
+            <ul className="grid sm:grid-cols-2 gap-x-4 gap-y-1 text-[11px] leading-snug">
+              {getUnlockCatalog(
+                progress,
+                (id) => SKILLS[id].name.replace(/^ULT:\s*/, ''),
+                (mode) =>
+                  OPPONENT_OPTIONS.find((o) => o.id === mode)?.label ?? mode,
+                (puzzleId) =>
+                  PUZZLES.find((pz) => pz.id === puzzleId)?.title ?? puzzleId
+              ).map((def) => (
+                <li
+                  key={`${def.kind}:${def.id}`}
+                  className={def.unlocked ? 'text-emerald-300' : 'text-slate-500'}
+                >
+                  {def.unlocked ? '✓ 解放済み' : '🔒 未解放'}：{def.label}
+                  <span className="text-slate-500">（{def.conditionLabel}）</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-bold text-slate-300 mr-1">
+                スキン（自機カラー）
+              </span>
+              {ALL_SKIN_IDS.map((skinId) => {
+                const skin = SKINS[skinId];
+                const skinLocked = !isSkinUnlocked(progress, skinId);
+                const skinSelected = progress.selectedSkinId === skinId;
+                return (
+                  <button
+                    key={skinId}
+                    type="button"
+                    data-skin={skinId}
+                    disabled={skinLocked}
+                    title={skinLocked ? skin.unlockHint : skin.name}
+                    onClick={() => onSelectSkin(skinId)}
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition-colors ${
+                      skinSelected
+                        ? 'bg-slate-800 border-slate-300 text-slate-100'
+                        : 'bg-slate-900 border-slate-800 text-slate-300'
+                    } ${skinLocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-slate-600'}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-3 h-3 rounded-full shrink-0 border border-white/30"
+                      style={{ backgroundColor: skin.color }}
+                    />
+                    {skinLocked ? `🔒${skin.name}` : skin.name}
+                    {skinSelected ? '（使用中）' : ''}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>

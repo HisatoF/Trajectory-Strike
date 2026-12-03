@@ -1552,3 +1552,58 @@ test('clashed or intercepted ult_cross_slash activates rift only along traveled 
 });
 
 
+
+test('progression: puzzle clears unlock ULTs and opponent modes, gauntlet unlocks skins', async () => {
+  const {
+    DEFAULT_PROGRESS,
+    isOpponentModeUnlocked,
+    isSkinUnlocked,
+    isUltUnlocked,
+    loadProgress,
+    recordGauntletStageClear,
+    recordPuzzleClear,
+    saveProgress,
+    selectSkin,
+  } = await import('./progression');
+
+  // Initial state: only the default ULT / skin / opponent modes are open.
+  assert.equal(isUltUnlocked(DEFAULT_PROGRESS, 'ult_cross_slash'), true);
+  assert.equal(isUltUnlocked(DEFAULT_PROGRESS, 'ult_arc_nova'), false);
+  assert.equal(isOpponentModeUnlocked(DEFAULT_PROGRESS, 'tactical'), true);
+  assert.equal(isOpponentModeUnlocked(DEFAULT_PROGRESS, 'counter_shield'), false);
+  assert.equal(isSkinUnlocked(DEFAULT_PROGRESS, 'azure'), true);
+  assert.equal(isSkinUnlocked(DEFAULT_PROGRESS, 'gold_champion'), false);
+
+  // Clearing puzzle 1 unlocks its ULT and opponent mode, idempotently.
+  const afterP1 = recordPuzzleClear(DEFAULT_PROGRESS, 'puzzle_wait_feint');
+  assert.equal(isUltUnlocked(afterP1, 'ult_arc_nova'), true);
+  assert.equal(isOpponentModeUnlocked(afterP1, 'counter_shield'), true);
+  assert.equal(recordPuzzleClear(afterP1, 'puzzle_wait_feint'), afterP1);
+
+  // Clearing every puzzle unlocks the void skin; locked skins cannot be selected.
+  let all = afterP1;
+  all = recordPuzzleClear(all, 'puzzle_dodge_trap');
+  all = recordPuzzleClear(all, 'puzzle_ult_break');
+  assert.equal(isSkinUnlocked(all, 'void_phantom'), true);
+  assert.equal(selectSkin(all, 'gold_champion'), all);
+  assert.equal(selectSkin(all, 'void_phantom').selectedSkinId, 'void_phantom');
+
+  // Gauntlet: reaching stage 2 is not a clear; clearing the final stage is.
+  const mid = recordGauntletStageClear(DEFAULT_PROGRESS, 2, 3);
+  assert.equal(mid.gauntletCleared, false);
+  assert.equal(mid.gauntletBestStage, 2);
+  const cleared = recordGauntletStageClear(mid, 3, 3);
+  assert.equal(cleared.gauntletCleared, true);
+  assert.equal(isSkinUnlocked(cleared, 'gold_champion'), true);
+
+  // localStorage round-trip through an in-memory storage stub.
+  const store = new Map<string, string>();
+  const stub = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+  };
+  saveProgress(cleared, stub);
+  assert.deepEqual(loadProgress(stub), cleared);
+  store.set('trajectory-strike:progress:v1', '{broken json');
+  assert.deepEqual(loadProgress(stub), DEFAULT_PROGRESS);
+});

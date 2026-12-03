@@ -28,6 +28,7 @@ import {
   UnitState,
   Vec2,
 } from './types';
+import { SkinDef } from './progression';
 
 interface Particle {
   active: boolean;
@@ -503,11 +504,12 @@ function drawUnit(
   unit: UnitState,
   t: number,
   labelText: string,
-  ultReady = false
+  ultReady = false,
+  playerSkin?: SkinDef
 ) {
   const isPlayer = unit.side === 'player';
-  const baseColor = isPlayer ? '#38BDF8' : '#FB7185';
-  const darkColor = isPlayer ? '#0369A1' : '#9F1239';
+  const baseColor = isPlayer ? (playerSkin?.color ?? '#38BDF8') : '#FB7185';
+  const darkColor = isPlayer ? (playerSkin?.darkColor ?? '#0369A1') : '#9F1239';
   const isFlashing = t < unit.hitFlashUntil;
   const isInvuln = t < unit.invulnUntil;
   const isParrying = t < unit.parryingUntil;
@@ -1080,6 +1082,7 @@ export function renderPlotScene(params: {
   previewTime: number | null;
   showShieldRange?: boolean;
   isPuzzlePreview?: boolean;
+  playerSkin?: SkinDef;
   vfx: ArenaVfxPool;
 }) {
   const {
@@ -1167,7 +1170,7 @@ export function renderPlotScene(params: {
   const p1Label = isLocalPvp ? '1P' : 'YOU';
   const p2Label = isLocalPvp ? '2P' : 'CPU';
   drawUnit(ctx, enemy, 0, p2Label, Boolean(params.enemyUltReady));
-  drawUnit(ctx, player, 0, p1Label, Boolean(params.playerUltReady));
+  drawUnit(ctx, player, 0, p1Label, Boolean(params.playerUltReady), params.playerSkin);
 
   // Active plotter's plotted actions
   for (let i = 0; i < plottedActions.length; i++) {
@@ -1851,6 +1854,7 @@ export function renderResolutionScene(params: {
   isLocalPvp?: boolean;
   playerActions: PlottedAction[];
   enemyActions: PlottedAction[];
+  playerSkin?: SkinDef;
   vfx: ArenaVfxPool;
 }) {
   const { ctx, turn, frame, playerActions, enemyActions, vfx, isLocalPvp } = params;
@@ -1921,7 +1925,7 @@ export function renderResolutionScene(params: {
   }
 
   drawUnit(ctx, frame.enemy, frame.time, isLocalPvp ? '2P' : 'CPU');
-  drawUnit(ctx, frame.player, frame.time, isLocalPvp ? '1P' : 'YOU');
+  drawUnit(ctx, frame.player, frame.time, isLocalPvp ? '1P' : 'YOU', false, params.playerSkin);
   vfx.draw(ctx);
 
   ctx.restore();

@@ -19,6 +19,18 @@ import { soundEngine } from './game/audio';
 import { createInitialUnits, simulateTurn } from './game/engine';
 import { PUZZLES, getPuzzleMission } from './game/puzzles';
 import {
+  ProgressState,
+  SkinDef,
+  SkinId,
+  getSelectedSkin,
+  loadProgress,
+  recordGauntletStageClear,
+  recordMatchWin,
+  recordPuzzleClear,
+  saveProgress,
+  selectSkin,
+} from './game/progression';
+import {
   buildSwipeAction,
   buildTapAction,
   clampToArena,
@@ -221,6 +233,55 @@ export default function App() {
   const [gauntletStage, setGauntletStage] = useState<number | null>(null);
   const [survivalStageCleared, setSurvivalStageCleared] = useState(false);
 
+  // 永続進行 (localStorage): 解放状態と選択中スキンをセッション跨ぎで保持
+  const [progress, setProgress] = useState<ProgressState>(() => loadProgress());
+  const selectedSkin = getSelectedSkin(progress);
+
+  useEffect(() => {
+    saveProgress(progress);
+  }, [progress]);
+
+  // 課題クリアを記録する（ULT / 相手モード / スキンの解放条件）
+  useEffect(() => {
+    if (puzzleOutcome !== 'cleared' || activePuzzleIndex === null) return;
+    const puzzleId = getPuzzleMission(activePuzzleIndex).id;
+    setProgress((prev) => recordPuzzleClear(prev, puzzleId));
+  }, [puzzleOutcome, activePuzzleIndex]);
+
+  // 3連戦のステージ到達を記録する
+  useEffect(() => {
+    if (!survivalStageCleared || gauntletStage === null) return;
+    setProgress((prev) =>
+      recordGauntletStageClear(prev, gauntletStage, GAUNTLET_STAGES.length)
+    );
+  }, [survivalStageCleared, gauntletStage]);
+
+  // 試合終了時: 勝利数と、3連戦最終ステージ勝利なら制覇を記録する
+  useEffect(() => {
+    if (!matchStats) return;
+    if (matchStats.winner === 'player') {
+      setProgress((prev) => recordMatchWin(prev));
+    }
+    if (
+      matchStats.gauntletStage &&
+      matchStats.gauntletTotal &&
+      matchStats.gauntletStage >= matchStats.gauntletTotal &&
+      matchStats.winner === 'player'
+    ) {
+      setProgress((prev) =>
+        recordGauntletStageClear(
+          prev,
+          matchStats.gauntletStage!,
+          matchStats.gauntletTotal!
+        )
+      );
+    }
+  }, [matchStats]);
+
+  const handleSelectSkin = useCallback((skinId: SkinId) => {
+    setProgress((prev) => selectSkin(prev, skinId));
+  }, []);
+
   // Canvas & simulation refs (decoupled from React 60Hz re-renders)
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -276,6 +337,7 @@ export default function App() {
     pendingWinner: 'player' | 'enemy' | 'draw' | null;
     gauntletStage: number | null;
     gauntletTotal: number;
+    playerSkin: SkinDef;
     gravityPullCount: number;
     stats: MatchStats;
     canvasCssSize: number;
@@ -329,6 +391,7 @@ export default function App() {
     pendingWinner: null,
     gauntletStage: null,
     gauntletTotal: GAUNTLET_STAGES.length,
+    playerSkin: getSelectedSkin(progress),
     gravityPullCount: 0,
     stats: {
       turnsPlayed: 0,
@@ -375,6 +438,11 @@ export default function App() {
     simRef.current.localPlotStage = localPlotStage;
     simRef.current.plotDirty = true;
   }, [localPlotStage]);
+
+  useEffect(() => {
+    simRef.current.playerSkin = selectedSkin;
+    simRef.current.plotDirty = true;
+  }, [selectedSkin]);
 
   useEffect(() => {
     if (!simRef.current.activePuzzle) {
@@ -1358,6 +1426,7 @@ export default function App() {
               plottedActions: s.plottedActions,
               lastOpponentActions: lastOppActions,
               isPuzzlePreview: Boolean(s.activePuzzle),
+              playerSkin: s.playerSkin,
               draftPoints: s.draftPreviewPoints,
               selectedSkillId: s.selectedSkillId,
               activeDraftSkillId: s.activeDraftSkillId,
@@ -1395,6 +1464,7 @@ export default function App() {
               isLocalPvp,
               playerActions: s.activePlayerActions,
               enemyActions: s.activeEnemyActions,
+              playerSkin: s.playerSkin,
               vfx,
             });
             if (s.finishBeatTimer >= 0.45 && s.screenState === 'playing') {
@@ -1542,6 +1612,7 @@ export default function App() {
               isLocalPvp,
               playerActions: s.activePlayerActions,
               enemyActions: s.activeEnemyActions,
+              playerSkin: s.playerSkin,
               vfx,
             });
 
@@ -2318,6 +2389,8 @@ export default function App() {
           onStartBattle={startBattle}
           onStartSurvival={startSurvival}
           onStartPuzzle={startPuzzle}
+          progress={progress}
+          onSelectSkin={handleSelectSkin}
         />
       )}
 

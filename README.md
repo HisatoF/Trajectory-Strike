@@ -79,4 +79,4 @@ npm run dev      # http://localhost:3000 で開発サーバーを起動
 
 ### 技術スタック
 
-React 19 / TypeScript / Vite 8 / Tailwind CSS 4 で構築したブラウザゲームです。ゲームロジックは `src/game/`（エンジン・AI・スキル定義・レンダラー）、画面は `src/components/` に分かれています。
+React 19 / TypeScript / Vite 8 / Tailwind CSS 4 で構築したブラウザゲームです。UI の色・文字・部品・動きのルールは [デザインシステム](docs/DESIGN_SYSTEM.md) にまとめています。ゲームロジックは `src/game/`（エンジン・AI・スキル定義・レンダラー）、画面は `src/components/` に分かれています。

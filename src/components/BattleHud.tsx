@@ -151,13 +151,13 @@ export const BattleHud: React.FC<BattleHudProps> = ({
     <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between px-2.5 sm:px-4 md:px-6 pt-[max(0.45rem,env(safe-area-inset-top))] pb-[max(0.45rem,env(safe-area-inset-bottom))]">
       {/* TOP BAR: Match State Only (Left HP · Center Turn/Read · Right HP + 3 compact controls) */}
       <div className="w-full max-w-5xl mx-auto pointer-events-auto">
-        <div className="bg-[#0F172A]/90 backdrop-blur-md border border-slate-700/65 rounded-2xl sm:rounded-xl px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-4 shadow-lg">
+        <div className="ks-panel-glass shadow-lg px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-4">
           {/* Row 1 (Mobile) / Spread (Desktop): HP Bars + Utility Buttons */}
           <div className="flex items-center justify-between gap-2.5 sm:gap-4 sm:contents">
             {/* Left HP */}
             <div className="flex-1 sm:flex-initial sm:w-[170px] min-w-0 order-1">
               <div className="flex items-baseline justify-between gap-1 mb-1">
-                <span className="text-[11px] font-bold tracking-wider text-sky-400">
+                <span className="ks-eyebrow tracking-wider text-p1">
                   {leftTag}
                 </span>
                 <span className="font-mono-num text-xs sm:text-sm font-bold text-slate-100">
@@ -165,13 +165,13 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                   <span className="text-[10px] text-slate-500 font-normal">/{MAX_HP}</span>
                 </span>
               </div>
-              <div className="relative h-2 bg-slate-800 rounded-sm overflow-hidden">
+              <div className="relative h-2 bg-board-700 rounded-sm overflow-hidden">
                 <div
-                  className="absolute inset-y-0 left-0 bg-amber-300/60 transition-all duration-500"
+                  className="absolute inset-y-0 left-0 bg-chrono-soft/60 transition-all duration-500"
                   style={{ width: `${Math.max(0, (playerGhostHp / MAX_HP) * 100)}%` }}
                 />
                 <div
-                  className="absolute inset-y-0 left-0 bg-sky-400 transition-all duration-150"
+                  className="absolute inset-y-0 left-0 bg-p1 transition-all duration-150"
                   style={{ width: `${Math.max(0, (playerHp / MAX_HP) * 100)}%` }}
                 />
               </div>
@@ -184,17 +184,17 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                   {Math.round(enemyHp)}
                   <span className="text-[10px] text-slate-500 font-normal">/{MAX_HP}</span>
                 </span>
-                <span className="text-[11px] font-bold tracking-wider text-rose-400">
+                <span className="ks-eyebrow tracking-wider text-p2">
                   {rightTag}
                 </span>
               </div>
-              <div className="relative h-2 bg-slate-800 rounded-sm overflow-hidden">
+              <div className="relative h-2 bg-board-700 rounded-sm overflow-hidden">
                 <div
-                  className="absolute inset-y-0 right-0 bg-amber-300/60 transition-all duration-500"
+                  className="absolute inset-y-0 right-0 bg-chrono-soft/60 transition-all duration-500"
                   style={{ width: `${Math.max(0, (enemyGhostHp / MAX_HP) * 100)}%` }}
                 />
                 <div
-                  className="absolute inset-y-0 right-0 bg-rose-500 transition-all duration-150"
+                  className="absolute inset-y-0 right-0 bg-p2 transition-all duration-150"
                   style={{ width: `${Math.max(0, (enemyHp / MAX_HP) * 100)}%` }}
                 />
               </div>
@@ -215,11 +215,8 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                   }}
                   aria-label={isReplaying ? 'リプレイ停止' : '最初から最後までリプレイ'}
                   title={isReplaying ? 'リプレイ停止' : '最初から最後までリプレイ'}
-                  className={`h-8 px-2 rounded-lg border flex items-center justify-center gap-1 text-[11px] font-bold cursor-pointer active:scale-95 transition-transform duration-100 disabled:opacity-40 ${
-                    isReplaying
-                      ? 'bg-amber-400 text-slate-950 border-amber-300'
-                      : 'bg-slate-900 border-slate-700 hover:border-amber-400/70 text-amber-300'
-                  }`}
+                  aria-pressed={isReplaying}
+                  className="ks-btn ks-btn-chrono h-8 px-2 gap-1 text-[11px] !rounded-[var(--radius-chip)]"
                 >
                   <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 shrink-0" fill="currentColor">
                     {isReplaying ? (
@@ -243,7 +240,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                 }}
                 aria-label="ルールと技の仕様"
                 title="ルール"
-                className="w-8 h-8 rounded-lg bg-slate-900 border border-slate-700 hover:border-slate-500 flex items-center justify-center text-slate-300 hover:text-white font-mono-num text-xs font-bold cursor-pointer active:scale-95 transition-transform duration-100"
+                className="ks-btn ks-btn-ghost ks-btn-icon font-mono-num text-xs font-bold"
               >
                 ?
               </button>
@@ -257,7 +254,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                 }}
                 aria-label="メニュー / 一時停止 (P)"
                 title="メニュー (P)"
-                className="w-8 h-8 rounded-lg bg-slate-900 border border-slate-700 hover:border-slate-500 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer active:scale-95 transition-transform duration-100"
+                className="ks-btn ks-btn-ghost ks-btn-icon"
               >
                 <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor">
                   <rect x="6" y="5" width="4" height="14" rx="1" />
@@ -268,12 +265,12 @@ export const BattleHud: React.FC<BattleHudProps> = ({
           </div>
 
           {/* Center Turn / Status & Quiet Opponent Read */}
-          <div className="flex sm:flex-col items-center justify-between sm:justify-center gap-2 sm:gap-0.5 border-t border-slate-800/70 pt-1 sm:border-t-0 sm:pt-0 min-w-0 flex-1 sm:order-2">
+          <div className="flex sm:flex-col items-center justify-between sm:justify-center gap-2 sm:gap-0.5 border-t border-board-700/70 pt-1 sm:border-t-0 sm:pt-0 min-w-0 flex-1 sm:order-2">
             <div className="flex items-center gap-1.5 whitespace-nowrap">
               {gauntletStage !== null && !activePuzzle && (
                 <span
                   data-gauntlet-badge="true"
-                  className="font-mono-num text-[11px] font-bold text-emerald-300"
+                  className="font-mono-num text-[11px] font-bold text-clear-soft"
                 >
                   {gauntletStage}/{gauntletTotal}戦 ·
                 </span>
@@ -287,10 +284,10 @@ export const BattleHud: React.FC<BattleHudProps> = ({
               <span
                 className={`text-xs font-bold ${
                   isReplaying || phase === 'resolving'
-                    ? 'text-amber-300'
+                    ? 'text-chrono'
                     : isP2Turn
-                      ? 'text-rose-300'
-                      : 'text-sky-300'
+                      ? 'text-p2-soft'
+                      : 'text-p1-soft'
                 }`}
               >
                 {isReplaying
@@ -305,15 +302,16 @@ export const BattleHud: React.FC<BattleHudProps> = ({
               </span>
               {phase === 'plot' && timerEnabled && !activePuzzle && plotTimerSeconds !== null && (
                 <span
+                  data-timer-urgent={plotTimerSeconds <= 5 || undefined}
                   className={`font-mono-num text-xs font-bold ${
-                    plotTimerSeconds <= 5 ? 'text-rose-400' : 'text-amber-300'
+                    plotTimerSeconds <= 5 ? 'text-danger ks-urgent' : 'text-chrono'
                   }`}
                 >
                   · {plotTimerSeconds}s
                 </span>
               )}
               {!activePuzzle && turn >= 4 && (
-                <span className="text-[11px] font-bold text-rose-400">
+                <span className="text-[11px] font-bold text-danger">
                   · 外周縮小
                 </span>
               )}
@@ -321,7 +319,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
 
             <div className="text-[10.5px] sm:text-[11px] text-slate-400 truncate max-w-full">
               {activePuzzle ? (
-                <span className="text-amber-200/90">{activePuzzle.hint}</span>
+                <span className="text-chrono-soft/90">{activePuzzle.hint}</span>
               ) : opponentMode === 'dummy' ? (
                 <span>相手: 直進ダミー</span>
               ) : (
@@ -333,7 +331,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                   <span
                     className={`font-mono-num ${
                       opponentUltCharge >= MAX_ULT_CHARGE
-                        ? 'text-rose-300 font-bold'
+                        ? 'text-p2-soft font-bold'
                         : 'text-slate-400'
                     }`}
                   >
@@ -352,7 +350,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
           className="w-full max-w-5xl mx-auto pointer-events-auto"
           data-replay-controls="true"
         >
-          <div className="bg-[#0F172A]/95 backdrop-blur-md border border-amber-400/40 rounded-xl px-2.5 py-1.5 flex items-center gap-2 shadow-2xl">
+          <div className="ks-panel-glass !border-chrono/40 shadow-2xl px-2.5 py-1.5 flex items-center gap-2">
             <button
               type="button"
               data-replay-prev-turn="true"
@@ -362,7 +360,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                   Math.max(0, replayTurnNumbers.indexOf(replayTurnNumber ?? -1) - 1)
                 )
               }
-              className="min-h-[36px] px-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-xs font-bold whitespace-nowrap cursor-pointer active:scale-95 transition-transform duration-100 disabled:opacity-40"
+              className="ks-btn ks-btn-sm ks-btn-ghost font-bold"
             >
               ◀ 前のターン
             </button>
@@ -374,7 +372,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                 value={Math.max(0, replayTurnNumbers.indexOf(replayTurnNumber ?? -1))}
                 disabled={!onSeekReplayTurn || replayTurnNumbers.length === 0}
                 onChange={(e) => onSeekReplayTurn?.(Number(e.target.value))}
-                className="min-h-[36px] rounded-lg bg-slate-900 border border-slate-700 text-slate-100 font-mono-num text-xs px-1.5 cursor-pointer disabled:opacity-40"
+                className="min-h-[36px] rounded-[var(--radius-chip)] bg-board-900 border border-board-700 text-slate-100 font-mono-num text-xs px-1.5 cursor-pointer disabled:opacity-40"
               >
                 {replayTurnNumbers.map((t, idx) => (
                   <option key={t} value={idx}>
@@ -399,12 +397,12 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                   )
                 )
               }
-              className="min-h-[36px] px-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-xs font-bold whitespace-nowrap cursor-pointer active:scale-95 transition-transform duration-100 disabled:opacity-40"
+              className="ks-btn ks-btn-sm ks-btn-ghost font-bold"
             >
               次のターン ▶
             </button>
             <div
-              className="flex items-center gap-1 ml-auto"
+              className="ks-seg ml-auto"
               role="group"
               aria-label="リプレイ再生速度"
             >
@@ -416,11 +414,8 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                   aria-pressed={replaySpeed === speed}
                   disabled={!onChangeReplaySpeed}
                   onClick={() => onChangeReplaySpeed?.(speed)}
-                  className={`min-h-[36px] px-2.5 rounded-lg border font-mono-num text-xs font-bold whitespace-nowrap cursor-pointer active:scale-95 transition-transform duration-100 disabled:opacity-40 ${
-                    replaySpeed === speed
-                      ? 'bg-amber-400 text-slate-950 border-amber-300'
-                      : 'bg-slate-900 border-slate-700 text-slate-300'
-                  }`}
+                  className="ks-seg-item font-mono-num font-bold min-h-[36px]"
+                  data-tone="chrono"
                 >
                   ×{speed}
                 </button>
@@ -433,8 +428,8 @@ export const BattleHud: React.FC<BattleHudProps> = ({
       {/* BOTTOM TACTICAL DOCK: Resources (AP/INK) + Plotted Sequence + Equipped Icons + Controls */}
       <div className="w-full max-w-5xl mx-auto pointer-events-auto">
         <div
-          className={`bg-[#0F172A]/95 backdrop-blur-md border rounded-2xl sm:rounded-xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col gap-2 shadow-2xl ${
-            isP2Turn ? 'border-rose-500/50' : 'border-slate-700/65'
+          className={`ks-panel-glass shadow-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col gap-2 ${
+            isP2Turn ? '!border-p2/50' : ''
           }`}
         >
           {/* Row A: AP/INK + Planned Action Sequence + Contextual Preview/Reserve */}
@@ -451,9 +446,9 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                       className={`w-2.5 h-2.5 rounded-sm transition-colors ${
                         full
                           ? isP2Turn
-                            ? 'bg-rose-400'
-                            : 'bg-sky-400'
-                          : 'bg-slate-800 border border-slate-700'
+                            ? 'bg-p2'
+                            : 'bg-p1'
+                          : 'bg-board-800 border border-board-600'
                       }`}
                     />
                   );
@@ -461,17 +456,17 @@ export const BattleHud: React.FC<BattleHudProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5">
-                <div className="w-14 sm:w-20 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div className="w-14 sm:w-20 h-1.5 bg-board-700 rounded-full overflow-hidden">
                   <div
                     className={`h-full transition-all duration-100 ${
-                      inkRemain < 50 ? 'bg-amber-400' : 'bg-cyan-400'
+                      inkRemain < 50 ? 'bg-chrono' : 'bg-ink'
                     }`}
                     style={{ width: `${inkPct}%` }}
                   />
                 </div>
                 <span
                   className={`font-mono-num text-[11px] font-bold ${
-                    inkRemain < 50 ? 'text-amber-300' : 'text-slate-300'
+                    inkRemain < 50 ? 'text-chrono' : 'text-slate-300'
                   }`}
                 >
                   {inkRemain}
@@ -487,7 +482,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                   return (
                     <div
                       key={act.id}
-                      className="inline-flex items-center gap-1 min-h-[28px] pl-2 pr-1 rounded-lg bg-slate-900 border border-slate-700/80 text-[11px] whitespace-nowrap shrink-0"
+                      className="ks-chip pr-1 shrink-0 animate-rise"
                     >
                       <span
                         className="font-mono-num font-bold"
@@ -496,7 +491,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                         {idx + 1}
                       </span>
                       {act.waitBefore > 0 && (
-                        <span className="font-mono-num text-[10px] text-amber-300">
+                        <span className="font-mono-num text-[10px] text-chrono">
                           +{act.waitBefore.toFixed(1)}s
                         </span>
                       )}
@@ -508,7 +503,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                           type="button"
                           onClick={() => onRemoveAction(idx)}
                           aria-label={`${idx + 1}手目 ${sk.shortName} を削除`}
-                          className="ml-0.5 w-5 h-5 rounded text-slate-400 hover:text-rose-300 hover:bg-rose-500/20 font-bold cursor-pointer flex items-center justify-center"
+                          className="ml-0.5 w-5 h-5 rounded text-slate-400 hover:text-danger hover:bg-danger/20 font-bold cursor-pointer flex items-center justify-center"
                         >
                           ×
                         </button>
@@ -529,7 +524,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                     </>
                   )}
                   {ultReady && (
-                    <span className="text-purple-300 font-bold">
+                    <span className="text-ult font-bold">
                       {' · '}長押 {ultDef.shortName}
                     </span>
                   )}
@@ -548,7 +543,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                   <span
                     data-reserve-bonus="true"
                     title="未使用AP×6% + 未使用INK÷40 がターン終了時にULTへ加算"
-                    className="hidden sm:inline font-mono-num text-[11px] font-medium text-purple-300 whitespace-nowrap"
+                    className="hidden sm:inline font-mono-num text-[11px] font-medium text-ult whitespace-nowrap"
                   >
                     温存+{reserveUltBonus}%
                   </span>
@@ -575,7 +570,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                     onMouseUp={() => {
                       if (previewTime === 0) onChangePreviewTime(null);
                     }}
-                    className="w-16 sm:w-24 h-5 accent-sky-400 cursor-pointer disabled:opacity-40"
+                    className="w-16 sm:w-24 h-5 accent-p1 cursor-pointer disabled:opacity-40"
                   />
                   <span className="font-mono-num text-[11px] w-7 text-right text-slate-200">
                     {(phase === 'resolving' ? resolveTime : previewTime ?? 0).toFixed(1)}s
@@ -586,7 +581,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
           </div>
 
           {/* Row B: Equipped Skill Indicators + Essential Controls + Execute */}
-          <div className="flex items-center justify-between gap-1.5 sm:gap-2 pt-1.5 border-t border-slate-800/80">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2 pt-1.5 border-t border-board-700/80">
             {/* Equipped Skill Icons (clean visual reference) */}
             <div
               data-loadout-icons="true"
@@ -601,7 +596,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                     data-equipped-skill={id}
                     title={`${sk.gestureHint}: ${sk.name} — ${sk.tacticalRole}`}
                     aria-label={`${sk.gestureHint}: ${sk.name}`}
-                    className="h-9 px-1.5 sm:px-2 rounded-lg bg-slate-900/90 border border-slate-800 flex items-center gap-1.5 shrink-0"
+                    className="h-9 px-1.5 sm:px-2 rounded-[var(--radius-chip)] bg-board-900/90 border border-board-700 flex items-center gap-1.5 shrink-0"
                     style={{ borderColor: `${sk.accentColor}45` }}
                   >
                     <span style={{ color: sk.accentColor }}>
@@ -619,12 +614,13 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                 data-equipped-ult={activeUltId}
                 title={`長押し＋なぞる: ${ultDef.name} — ${ultDef.tacticalRole}`}
                 aria-label={`ULT ${ultDef.name} ${ultPlottedThisTurn ? '予約済' : ultReady ? 'READY' : `${activeUltCharge}%`}`}
-                className={`relative overflow-hidden h-9 px-1.5 sm:px-2 rounded-lg border flex items-center gap-1 sm:gap-1.5 shrink-0 ${
+                data-ult-ready={ultReady || undefined}
+                className={`relative overflow-hidden h-9 px-1.5 sm:px-2 rounded-[var(--radius-chip)] border flex items-center gap-1 sm:gap-1.5 shrink-0 ${
                   ultReady
-                    ? 'bg-purple-950/75 border-purple-300 text-purple-100'
+                    ? 'bg-ult-deep/75 border-ult-soft text-ult-soft ks-ult-ready'
                     : ultPlottedThisTurn
-                      ? 'bg-purple-950/50 border-purple-400/70 text-purple-200'
-                      : 'bg-slate-900/80 border-slate-800 text-slate-400'
+                      ? 'bg-ult-deep/50 border-ult/70 text-ult-soft'
+                      : 'bg-board-900/80 border-board-700 text-slate-400'
                 }`}
               >
                 <div
@@ -643,7 +639,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                 </span>
                 <span
                   className={`font-mono-num text-[10.5px] sm:text-[11px] font-bold ${
-                    ultReady ? 'text-purple-200' : 'text-slate-400'
+                    ultReady ? 'text-ult-soft' : 'text-slate-400'
                   }`}
                 >
                   {ultPlottedThisTurn ? 'SET' : ultReady ? 'READY' : `${activeUltCharge}%`}
@@ -658,10 +654,10 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                 data-delay-btn="true"
                 disabled={phase === 'resolving' || apRemain <= 0 || (!canAddDelay && pendingDelay === 0)}
                 onClick={onCycleDelay}
-                className={`min-h-[38px] px-2 sm:px-2.5 py-1.5 rounded-lg border text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 ${
+                className={`ks-btn ks-btn-sm min-h-[38px] px-2 sm:px-2.5 text-[11px] sm:text-xs shrink-0 ${
                   pendingDelay > 0
-                    ? 'bg-amber-500/20 border-amber-400/70 text-amber-200 font-bold'
-                    : 'bg-slate-900 border-slate-700 text-slate-300 hover:text-white'
+                    ? 'bg-chrono/20 !border-chrono/70 text-chrono-soft font-bold'
+                    : 'ks-btn-ghost'
                 }`}
                 title="次の技を0.4秒ずつ遅らせる (W)"
               >
@@ -679,7 +675,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                 type="button"
                 disabled={phase === 'resolving' || plottedActions.length === 0}
                 onClick={onUndo}
-                className="min-h-[38px] px-2 sm:px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-slate-500 text-[11px] sm:text-xs font-medium text-slate-200 disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer"
+                className="ks-btn ks-btn-sm ks-btn-ghost min-h-[38px] px-2 sm:px-2.5 text-[11px] sm:text-xs shrink-0"
               >
                 戻す
               </button>
@@ -689,7 +685,7 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                   type="button"
                   disabled={phase === 'resolving'}
                   onClick={onClear}
-                  className="hidden sm:inline-flex min-h-[38px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-slate-500 text-xs font-medium text-slate-300 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="ks-btn ks-btn-sm ks-btn-ghost hidden sm:inline-flex min-h-[38px] shrink-0 hover:!border-danger/60 hover:!text-danger"
                 >
                   消去
                 </button>
@@ -700,14 +696,12 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                 data-execute="true"
                 disabled={phase === 'resolving' && !isReplaying}
                 onClick={isReplaying ? onStopReplay : onExecute}
-                className={`min-h-[38px] px-3 sm:px-6 py-1.5 rounded-lg font-bold text-xs sm:text-sm transition-all duration-100 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`ks-btn ks-btn-sm min-h-[38px] px-3 sm:px-6 text-xs sm:text-sm font-bold shrink-0 disabled:!bg-board-700 disabled:!text-slate-400 disabled:!shadow-none disabled:!opacity-100 ${
                   isReplaying
-                    ? 'bg-amber-400 hover:bg-amber-300 text-slate-950'
-                    : isLocalPvp && localPlotStage === 'p1_plot'
-                      ? 'bg-sky-400 hover:bg-sky-300 text-slate-950'
-                      : isP2Turn
-                        ? 'bg-rose-500 hover:bg-rose-400 text-white disabled:bg-slate-700 disabled:text-slate-400'
-                        : 'bg-sky-400 hover:bg-sky-300 text-slate-950 disabled:bg-slate-700 disabled:text-slate-400'
+                    ? 'ks-btn-chrono-solid'
+                    : isP2Turn
+                      ? 'ks-btn-p2'
+                      : 'ks-btn-primary'
                 }`}
               >
                 {isReplaying

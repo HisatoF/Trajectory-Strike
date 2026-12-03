@@ -2413,7 +2413,7 @@ export default function App() {
   const survivalCarry = computeSurvivalCarryover(playerHp, playerUltCharge);
 
   return (
-    <main className="relative h-dvh w-screen overflow-hidden bg-[#0B111B] flex flex-col">
+    <main className="relative h-dvh w-screen overflow-hidden bg-board-900 flex flex-col">
       {/* Arena Viewport Stage */}
       <div
         ref={containerRef}

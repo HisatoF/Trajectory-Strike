@@ -31,6 +31,22 @@ import {
 } from './types';
 import { SkinDef } from './progression';
 
+/**
+ * 盤上の文字サイズ倍率。盤はARENA_SIZE基準で縮小描画されるため、
+ * スマホのように盤が小さいと文字が6px台まで潰れる。App側が盤の表示サイズに
+ * 応じてこの倍率を上げ、画面上の文字が読める大きさを保つ。
+ */
+let canvasTextScale = 1;
+export function setCanvasTextScale(scale: number): void {
+  canvasTextScale = Math.max(1, Math.min(1.8, scale));
+}
+function scaledFont(font: string): string {
+  if (canvasTextScale === 1) return font;
+  return font.replace(/(\d+(?:\.\d+)?)px/, (_, px) =>
+    `${Math.round(parseFloat(px) * canvasTextScale * 10) / 10}px`
+  );
+}
+
 interface Particle {
   active: boolean;
   x: number;
@@ -362,10 +378,10 @@ export class ArenaVfxPool {
       const alpha = Math.max(0, 1 - Math.pow(l.life / l.maxLife, 1.8));
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.font = '700 14px "Outfit", "Noto Sans JP", sans-serif';
+      ctx.font = scaledFont('700 14px "Outfit", "Noto Sans JP", sans-serif');
       ctx.textAlign = 'center';
       ctx.lineWidth = 4;
-      ctx.strokeStyle = '#090D16';
+      ctx.strokeStyle = PALETTE.board[950];
       ctx.strokeText(l.text, l.x, l.y);
       ctx.fillStyle = l.color;
       ctx.fillText(l.text, l.x, l.y);
@@ -413,15 +429,24 @@ function drawArenaSurface(ctx: CanvasRenderingContext2D, turn: number) {
         cachedArenaTurn = turn;
       }
     }
+    clearWholeCanvas(ctx);
     ctx.drawImage(cachedArenaCanvas, 0, 0);
     return;
   }
+  clearWholeCanvas(ctx);
   paintArenaSurface(ctx, turn);
 }
 
+/** 盤の外（四隅）は透明にして、ページ背景の光をそのまま見せる */
+function clearWholeCanvas(ctx: CanvasRenderingContext2D) {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.restore();
+}
+
 function paintArenaSurface(ctx: CanvasRenderingContext2D, turn: number) {
-  ctx.fillStyle = PALETTE.board[900];
-  ctx.fillRect(0, 0, ARENA_SIZE, ARENA_SIZE);
+  ctx.clearRect(0, 0, ARENA_SIZE, ARENA_SIZE);
 
   // Outer floor disc
   const grad = ctx.createRadialGradient(
@@ -631,7 +656,7 @@ function drawUnit(
 
   // Subtle role tag above unit
   ctx.save();
-  ctx.font = '700 10px "JetBrains Mono", monospace';
+  ctx.font = scaledFont('700 10px "JetBrains Mono", monospace');
   ctx.textAlign = 'center';
   ctx.fillStyle = isPlayer ? PALETTE.p1.light : PALETTE.p2.light;
   ctx.fillText(labelText, unit.x, unit.y - UNIT_RADIUS - 8);
@@ -686,7 +711,7 @@ function drawPlottedAction(
       ctx.setLineDash([]);
 
       if (!isReconGhost) {
-        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.font = scaledFont('700 10px "JetBrains Mono", monospace');
         ctx.textAlign = 'center';
         ctx.fillStyle = isUlt ? '#FBCFE8' : '#FDE68A';
         ctx.fillText(`爆${detonateT.toFixed(1)}s`, pt.x, pt.y + 14);
@@ -698,7 +723,7 @@ function drawPlottedAction(
       ctx.arc(pt.x, pt.y, UNIT_RADIUS + 11, 0, Math.PI * 2);
       ctx.stroke();
       if (!isReconGhost) {
-        ctx.font = '700 9px "JetBrains Mono", monospace';
+        ctx.font = scaledFont('700 9px "JetBrains Mono", monospace');
         ctx.textAlign = 'center';
         ctx.fillStyle = '#FDE68A';
         ctx.fillText(
@@ -736,7 +761,7 @@ function drawPlottedAction(
       ctx.fill();
 
       if (!isReconGhost) {
-        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.font = scaledFont('700 10px "JetBrains Mono", monospace');
         ctx.textAlign = 'center';
         ctx.fillStyle = '#C7D2FE';
         ctx.fillText(
@@ -756,7 +781,7 @@ function drawPlottedAction(
       ctx.stroke();
       ctx.setLineDash([]);
       if (!isReconGhost) {
-        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.font = scaledFont('700 10px "JetBrains Mono", monospace');
         ctx.textAlign = 'center';
         ctx.fillStyle = '#FED7AA';
         ctx.fillText(`衝撃${action.startTime.toFixed(1)}s`, pt.x, pt.y + 14);
@@ -773,7 +798,7 @@ function drawPlottedAction(
       ctx.stroke();
       ctx.setLineDash([]);
       if (!isReconGhost) {
-        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.font = scaledFont('700 10px "JetBrains Mono", monospace');
         ctx.textAlign = 'center';
         ctx.fillStyle = '#E2E8F0';
         ctx.fillText(`煙幕${action.startTime.toFixed(1)}-${endT.toFixed(1)}s`, pt.x, pt.y + 14);
@@ -790,7 +815,7 @@ function drawPlottedAction(
       ctx.stroke();
       ctx.setLineDash([]);
       if (!isReconGhost) {
-        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.font = scaledFont('700 10px "JetBrains Mono", monospace');
         ctx.textAlign = 'center';
         ctx.fillStyle = '#67E8F9';
         ctx.fillText(`減速${action.startTime.toFixed(1)}-${endT.toFixed(1)}s`, pt.x, pt.y + 14);
@@ -873,14 +898,14 @@ function drawPlottedAction(
     }
 
     if (splitPt) {
-      ctx.fillStyle = '#0B111B';
+      ctx.fillStyle = PALETTE.board[900];
       ctx.strokeStyle = '#2DD4BF';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(splitPt.x, splitPt.y, 4.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.font = '700 9px "Noto Sans JP", sans-serif';
+      ctx.font = scaledFont('700 9px "Noto Sans JP", sans-serif');
       ctx.textAlign = 'center';
       ctx.fillStyle = '#5EEAD4';
       ctx.fillText('無敵終', splitPt.x, splitPt.y - 8);
@@ -993,7 +1018,7 @@ function drawPlottedAction(
           const alpha = (tick - a.t) / (b.t - a.t);
           const tx = a.x + (b.x - a.x) * alpha;
           const ty = a.y + (b.y - a.y) * alpha;
-          ctx.fillStyle = '#0B111B';
+          ctx.fillStyle = PALETTE.board[900];
           ctx.strokeStyle = color;
           ctx.lineWidth = 1.5;
           ctx.beginPath();
@@ -1031,7 +1056,7 @@ function drawOrderBadge(
   waitBefore = 0
 ) {
   ctx.save();
-  ctx.fillStyle = '#0B111B';
+  ctx.fillStyle = PALETTE.board[900];
   ctx.strokeStyle = color;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -1039,17 +1064,17 @@ function drawOrderBadge(
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#F8FAFC';
-  ctx.font = '700 11px "JetBrains Mono", monospace';
+  ctx.font = scaledFont('700 11px "JetBrains Mono", monospace');
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(String(num), x, y + 0.5);
 
   if (waitBefore > 0) {
-    ctx.font = '700 10px "JetBrains Mono", monospace';
+    ctx.font = scaledFont('700 10px "JetBrains Mono", monospace');
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 4;
-    ctx.strokeStyle = '#0B111B';
+    ctx.strokeStyle = PALETTE.board[900];
     ctx.strokeText(`+${waitBefore.toFixed(1)}s`, x + 14, y - 4);
     ctx.fillStyle = '#FCD34D';
     ctx.fillText(`+${waitBefore.toFixed(1)}s`, x + 14, y - 4);
@@ -1124,11 +1149,11 @@ export function renderPlotScene(params: {
       bottomY <= ARENA_SIZE - 18
         ? bottomY
         : Math.max(24, params.anchorPos.y - SHIELD_DEPLOY_RADIUS - 16);
-    ctx.font = '700 9.5px "Noto Sans JP", "JetBrains Mono", sans-serif';
+    ctx.font = scaledFont('700 9.5px "Noto Sans JP", "JetBrains Mono", sans-serif');
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(11, 17, 27, 0.9)';
+    ctx.strokeStyle = 'rgba(29, 37, 102, 0.9)';
     const rangeLabel = `盾展開範囲 r${SHIELD_DEPLOY_RADIUS}`;
     ctx.strokeText(rangeLabel, params.anchorPos.x, labelY);
     ctx.fillStyle = isDrawingShield
@@ -1211,9 +1236,9 @@ export function renderPlotScene(params: {
 
     const pillY = holdPos.y < 76 ? holdPos.y + 48 : holdPos.y - 48;
     const label = '長押し → ULT解放';
-    ctx.font = '700 10px "Noto Sans JP", sans-serif';
+    ctx.font = scaledFont('700 10px "Noto Sans JP", sans-serif');
     const boxW = ctx.measureText(label).width + 14;
-    ctx.fillStyle = 'rgba(11, 17, 27, 0.92)';
+    ctx.fillStyle = 'rgba(29, 37, 102, 0.92)';
     ctx.strokeStyle = '#E879F9';
     ctx.lineWidth = 1.25;
     ctx.beginPath();
@@ -1268,9 +1293,9 @@ export function renderPlotScene(params: {
       const pillX = Math.max(70, Math.min(ARENA_SIZE - 70, aimPt.x));
       const pillY = aimPt.y < 82 ? aimPt.y + 42 : aimPt.y - 42;
       const callout = `${armedDraftSkill.shortName} · 範囲指定`;
-      ctx.font = '700 11px "Noto Sans JP", sans-serif';
+      ctx.font = scaledFont('700 11px "Noto Sans JP", sans-serif');
       const boxW = ctx.measureText(callout).width + 16;
-      ctx.fillStyle = '#0B111B';
+      ctx.fillStyle = PALETTE.board[900];
       ctx.strokeStyle = armedDraftSkill.accentColor;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -1298,10 +1323,10 @@ export function renderPlotScene(params: {
     ctx.stroke();
     const pillY = holdPos.y < 76 ? holdPos.y + 46 : holdPos.y - 46;
     const label = `${armedDraftSkill.shortName} READY · なぞって軌跡指定`;
-    ctx.font = '700 10.5px "Noto Sans JP", sans-serif';
+    ctx.font = scaledFont('700 10.5px "Noto Sans JP", sans-serif');
     const boxW = ctx.measureText(label).width + 16;
     const pillX = Math.max(boxW / 2 + 10, Math.min(ARENA_SIZE - boxW / 2 - 10, holdPos.x));
-    ctx.fillStyle = '#0B111B';
+    ctx.fillStyle = PALETTE.board[900];
     ctx.strokeStyle = armedDraftSkill.accentColor;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -1430,13 +1455,13 @@ export function renderPlotScene(params: {
     const pillX = Math.max(58, Math.min(ARENA_SIZE - 58, last.x));
     const pillY = last.y < 74 ? last.y + 38 : last.y - 38;
 
-    ctx.font = '700 11px "Noto Sans JP", "JetBrains Mono", sans-serif';
+    ctx.font = scaledFont('700 11px "Noto Sans JP", "JetBrains Mono", sans-serif');
     const textW = ctx.measureText(callout).width;
     const boxW = textW + 16;
     const boxH = 22;
 
     ctx.globalAlpha = 0.94;
-    ctx.fillStyle = '#0B111B';
+    ctx.fillStyle = PALETTE.board[900];
     ctx.strokeStyle = skill.accentColor;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -1464,10 +1489,10 @@ export function renderPlotScene(params: {
   ) {
     const sk = SKILLS[params.hoverSkillId];
     ctx.save();
-    ctx.font = '700 10px "Noto Sans JP", sans-serif';
+    ctx.font = scaledFont('700 10px "Noto Sans JP", sans-serif');
     ctx.textAlign = 'center';
     ctx.lineWidth = 3;
-    ctx.strokeStyle = '#090D16';
+    ctx.strokeStyle = PALETTE.board[950];
     const label = `${sk.shortName}`;
     ctx.strokeText(label, params.hoverPos.x, params.hoverPos.y - 16);
     ctx.fillStyle = sk.accentColor;
@@ -1496,7 +1521,7 @@ export function renderPlotScene(params: {
     ctx.fill();
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.font = '700 10px "JetBrains Mono", monospace';
+    ctx.font = scaledFont('700 10px "JetBrains Mono", monospace');
     ctx.textAlign = 'center';
     ctx.fillStyle = '#F8FAFC';
     ctx.fillText(

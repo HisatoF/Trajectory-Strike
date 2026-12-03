@@ -8,7 +8,7 @@ import {
   PuzzleResultModal,
   SurvivalStageModal,
 } from './components/GameModals';
-import { TitleScreen } from './components/TitleScreen';
+import { MenuView, TitleScreen } from './components/TitleScreen';
 import {
   GAUNTLET_STAGES,
   generateCpuActions,
@@ -20,6 +20,7 @@ import { createInitialUnits, simulateTurn } from './game/engine';
 import {
   MatchHighlights,
   computeMatchHighlights,
+  computeTurnLog,
 } from './game/highlights';
 import { PUZZLES, getPuzzleMission } from './game/puzzles';
 import {
@@ -43,11 +44,14 @@ import {
   getPlannedCursorState,
   rechainPlottedActions,
 } from './game/math';
+import { Play, Pointer, Spline } from 'lucide-react';
+import { SkillIcon } from './components/SkillIcon';
 import {
   ArenaVfxPool,
   renderPlotScene,
   renderResolutionScene,
   renderTitleBackdrop,
+  setCanvasTextScale,
 } from './game/renderer';
 import {
   ANCHOR_NEAR_THRESHOLD,
@@ -91,6 +95,23 @@ function shouldAutostart(): boolean {
   if (typeof window === 'undefined') return false;
   const params = new URLSearchParams(window.location.search);
   return params.get('autostart') === '1';
+}
+
+// 初回プレイの操作ガイド（なぞる→タップ→実行）を見たかどうか
+const COACH_STORAGE_KEY = 'kiseki.coach.v1';
+function loadCoachSeen(): boolean {
+  try {
+    return window.localStorage.getItem(COACH_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+function saveCoachSeen(): void {
+  try {
+    window.localStorage.setItem(COACH_STORAGE_KEY, '1');
+  } catch {
+    // 保存できなくても毎回ガイドが出るだけ
+  }
 }
 
 function triggerHaptic(pattern: number | number[]) {
@@ -177,6 +198,13 @@ function computeMatchBadges(params: {
   return Array.from(new Set(badges)).slice(0, 3);
 }
 
+/**
+ * 盤の外周の余白（ワールド座標）。アリーナ円の半径は265なので、600四方のうち
+ * 外側の余白を描画から外して、同じ画面幅でも盤とユニットを約1割大きく見せる。
+ */
+const VIEW_INSET = 28;
+const VIEW_SIZE = ARENA_SIZE - VIEW_INSET * 2;
+
 export default function App() {
   const initialAutostart = shouldAutostart();
 
@@ -205,6 +233,9 @@ export default function App() {
 
   // Match HUD state
   const [turn, setTurn] = useState(1);
+  // メニュー内の現在画面（対戦から戻ったとき直前の画面に戻す）
+  const [menuView, setMenuView] = useState<MenuView>('home');
+  const [coachSeen, setCoachSeen] = useState<boolean>(() => loadCoachSeen());
   const [phase, setPhase] = useState<TurnPhase>('plot');
   const [localPlotStage, setLocalPlotStage] =
     useState<LocalPlotStage>('p1_plot');
@@ -430,6 +461,43 @@ export default function App() {
     simRef.current.screenState = screenState;
     simRef.current.plotDirty = true;
   }, [screenState]);
+
+  // 対戦中は画面が暗くならないようにする（読み合い中にスリープすると流れが切れる）
+  useEffect(() => {
+    if (screenState !== 'playing') return;
+    type WakeLockSentinelLike = { release: () => Promise<void> };
+    const nav = navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<WakeLockSentinelLike> };
+    };
+    if (!nav.wakeLock) return;
+    let sentinel: WakeLockSentinelLike | null = null;
+    let cancelled = false;
+    const acquire = () => {
+      if (document.visibilityState !== 'visible') return;
+      nav.wakeLock
+        ?.request('screen')
+        .then((lock) => {
+          if (cancelled) lock.release().catch(() => {});
+          else sentinel = lock;
+        })
+        .catch(() => {});
+    };
+    acquire();
+    document.addEventListener('visibilitychange', acquire);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', acquire);
+      sentinel?.release().catch(() => {});
+    };
+  }, [screenState]);
+
+  // 初回ガイドは最初のターンを実行した時点で完了
+  useEffect(() => {
+    if (!coachSeen && turn > 1) {
+      setCoachSeen(true);
+      saveCoachSeen();
+    }
+  }, [coachSeen, turn]);
 
   useEffect(() => {
     if (!simRef.current.activePuzzle && simRef.current.gauntletStage === null) {
@@ -1023,6 +1091,7 @@ export default function App() {
     setPlottedActions(next);
     setPreviewTime(null);
     soundEngine.playUndo();
+    triggerHaptic(8);
   }, []);
 
   const handleRemoveAction = useCallback((idx: number) => {
@@ -1036,6 +1105,7 @@ export default function App() {
     setPlottedActions(rechained);
     setPreviewTime(null);
     soundEngine.playUndo();
+    triggerHaptic(8);
   }, []);
 
   const handleClear = useCallback(() => {
@@ -1046,6 +1116,7 @@ export default function App() {
     setPlottedActions([]);
     setPreviewTime(null);
     soundEngine.playUndo();
+    triggerHaptic([8, 30, 8]);
   }, []);
 
   const handleCycleDelay = useCallback(() => {
@@ -1063,6 +1134,7 @@ export default function App() {
       return candidate;
     });
     soundEngine.playPlotPlace();
+    triggerHaptic(6);
   }, []);
 
   const startP2Plot = useCallback(() => {
@@ -1088,6 +1160,11 @@ export default function App() {
   const executeTurn = useCallback(() => {
     const s = simRef.current;
     if (s.screenState !== 'playing' || s.phase !== 'plot') return;
+    triggerHaptic(14);
+    setCoachSeen((seen) => {
+      if (!seen) saveCoachSeen();
+      return true;
+    });
 
     if (s.ultHoldTimerId !== null) {
       window.clearTimeout(s.ultHoldTimerId);
@@ -1319,6 +1396,14 @@ export default function App() {
       simRef.current.rawDragPoints = [];
       simRef.current.draftPreviewPoints = [];
       simRef.current.plotDirty = true;
+      // スマホでアプリを切り替えた・画面を消したら自動で一時停止（戻ったとき急に負けていないように）
+      if (
+        document.visibilityState === 'hidden' &&
+        simRef.current.screenState === 'playing' &&
+        !simRef.current.isReplayMode
+      ) {
+        setScreenState('paused');
+      }
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -1362,13 +1447,15 @@ export default function App() {
       const rect = container.getBoundingClientRect();
       const availW = Math.max(0, rect.width - padX);
       const availH = Math.max(0, rect.height - padY);
-      const size = Math.max(240, Math.floor(Math.min(availW, availH)));
+      const size = Math.max(200, Math.floor(Math.min(availW, availH)));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.style.width = `${size}px`;
       canvas.style.height = `${size}px`;
       canvas.width = Math.round(size * dpr);
       canvas.height = Math.round(size * dpr);
       simRef.current.canvasCssSize = size;
+      // 盤が小さい（スマホ）ほど盤上の文字を相対的に大きくし、画面上で約10px以上を保つ
+      setCanvasTextScale((VIEW_SIZE / size) * 1.05);
       simRef.current.plotDirty = true;
     };
 
@@ -1425,8 +1512,8 @@ export default function App() {
 
       if (canvas && ctx) {
         const dpr = canvas.width / (s.canvasCssSize || 1);
-        const scale = (s.canvasCssSize / ARENA_SIZE) * dpr;
-        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        const scale = (s.canvasCssSize / VIEW_SIZE) * dpr;
+        ctx.setTransform(scale, 0, 0, scale, -VIEW_INSET * scale, -VIEW_INSET * scale);
 
         if (s.screenState === 'title') {
           titleElapsed += dt;
@@ -1877,8 +1964,8 @@ export default function App() {
     const canvas = canvasRef.current;
     if (!canvas) return { x: 300, y: 300 };
     const rect = canvas.getBoundingClientRect();
-    const x = ((clientX - rect.left) / (rect.width || 1)) * ARENA_SIZE;
-    const y = ((clientY - rect.top) / (rect.height || 1)) * ARENA_SIZE;
+    const x = VIEW_INSET + ((clientX - rect.left) / (rect.width || 1)) * VIEW_SIZE;
+    const y = VIEW_INSET + ((clientY - rect.top) / (rect.height || 1)) * VIEW_SIZE;
     return clampToArena({ x, y }, 8);
   };
 
@@ -2412,15 +2499,43 @@ export default function App() {
       : null;
   const survivalCarry = computeSurvivalCarryover(playerHp, playerUltCharge);
 
+  // 初回だけ盤上に出す操作ガイド。1手目を描くと「実行」の案内に変わる
+  const coachStep: 'plot' | 'execute' | null =
+    !coachSeen &&
+    screenState === 'playing' &&
+    phase === 'plot' &&
+    turn === 1 &&
+    !isReplaying &&
+    !showHelp &&
+    localPlotStage !== 'handoff'
+      ? plottedActions.length === 0
+        ? 'plot'
+        : 'execute'
+      : null;
+  const coachLoadout: SkillId[] = activePuzzleObj
+    ? activePuzzleObj.playerLoadout
+    : isP2Active
+      ? p2Loadout
+      : playerLoadout;
+  const coachSwipe = coachLoadout
+    .map((id) => SKILLS[id])
+    .find((sk) => sk.inputType === 'swipe');
+  const coachTap = coachLoadout
+    .map((id) => SKILLS[id])
+    .find((sk) => sk.inputType === 'tap');
+
   return (
-    <main className="relative h-dvh w-screen overflow-hidden bg-board-900 flex flex-col">
+    <main
+      className="relative h-dvh w-screen overflow-hidden flex flex-col"
+      onContextMenu={(e) => e.preventDefault()}
+    >
       {/* Arena Viewport Stage */}
       <div
         ref={containerRef}
         className={`flex-1 min-h-0 flex items-center justify-center ${
           screenState === 'title'
             ? 'opacity-45'
-            : 'pt-[82px] sm:pt-[74px] pb-[108px] sm:pb-[104px] px-2'
+            : 'pt-[calc(var(--hud-top,82px)+4px)] pb-[calc(var(--hud-bottom,108px)+4px)] px-0 sm:px-2 land:!pt-[max(0.5rem,env(safe-area-inset-top))] land:!pb-[max(0.5rem,env(safe-area-inset-bottom))] land:!px-[calc(var(--hud-side)+1.25rem+max(env(safe-area-inset-left),env(safe-area-inset-right)))]'
         }`}
       >
         <canvas
@@ -2435,9 +2550,53 @@ export default function App() {
         />
       </div>
 
+      {/* First-play coach (non-blocking: touches pass through to the board) */}
+      {coachStep && (
+        <div
+          data-coach={coachStep}
+          aria-live="polite"
+          className={`fixed inset-x-0 z-[15] pointer-events-none flex flex-col items-center px-4 py-2 ${coachStep === 'plot' ? 'justify-start' : 'justify-end'} top-[var(--hud-top,82px)] bottom-[var(--hud-bottom,108px)] land:!top-0 land:!bottom-0`}
+        >
+          {coachStep === 'plot' && (
+            <div aria-hidden="true" className="ks-coach-finger" />
+          )}
+          <div className="ks-panel-glass !bg-board-900/80 shadow-2xl px-3.5 py-2.5 w-full max-w-[340px] animate-rise">
+            {coachStep === 'plot' ? (
+              <div className="flex items-center justify-center gap-3 text-sm font-bold text-slate-100">
+                {coachSwipe && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Spline aria-hidden="true" className="w-5 h-5 text-p1-soft" />
+                    なぞる
+                    <span style={{ color: coachSwipe.accentColor }} title={coachSwipe.name}>
+                      <SkillIcon skillId={coachSwipe.id} className="w-5 h-5" />
+                    </span>
+                  </span>
+                )}
+                {coachTap && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Pointer aria-hidden="true" className="w-5 h-5 text-chrono-soft" />
+                    タップ
+                    <span style={{ color: coachTap.accentColor }} title={coachTap.name}>
+                      <SkillIcon skillId={coachTap.id} className="w-5 h-5" />
+                    </span>
+                  </span>
+                )}
+              </div>
+            ) : (
+              <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-slate-100">
+                <Play aria-hidden="true" className="w-4 h-4 fill-current text-p1-soft" />
+                実行で同時に動く
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Title Screen Overlay */}
       {screenState === 'title' && (
         <TitleScreen
+          view={menuView}
+          onChangeView={setMenuView}
           selectedLoadout={playerLoadout}
           onToggleSkill={handleToggleSkill}
           selectedUlt={playerUltId}
@@ -2551,6 +2710,21 @@ export default function App() {
           gauntletStage={gauntletStage}
           gauntletTotal={GAUNTLET_STAGES.length}
           reserveUltBonus={reserveUltBonus}
+          coachExecute={coachStep === 'execute'}
+          replayPlayerSkills={
+            isReplaying
+              ? simRef.current.matchReplayHistory
+                  .find((rec) => rec.turn === replayTurnNumber)
+                  ?.playerActions.map((a) => a.skillId) ?? []
+              : []
+          }
+          replayEnemySkills={
+            isReplaying
+              ? simRef.current.matchReplayHistory
+                  .find((rec) => rec.turn === replayTurnNumber)
+                  ?.enemyActions.map((a) => a.skillId) ?? []
+              : []
+          }
         />
       )}
 
@@ -2634,6 +2808,7 @@ export default function App() {
           hasReplay={hasLastReplay}
           onReplay={() => startReplay('gameover')}
           highlights={matchHighlights}
+          turnLog={computeTurnLog(simRef.current.matchReplayHistory)}
           onReplayFromTurn={(turnIndex) =>
             startReplay('gameover', turnIndex)
           }

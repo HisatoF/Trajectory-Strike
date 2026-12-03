@@ -6,19 +6,26 @@
  * Canvas 側（renderer.ts）と共有する値は src/design/tokens.ts と同期させること。
  */
 
+/* ── Device variants ──────────────────────────
+ * touch: 指で操作する端末（キーボード案内などを隠す）
+ * land:  スマホ横持ち（高さが低い横長）。HUDを盤の左右に寄せる
+ */
+@custom-variant touch (@media (hover: none) and (pointer: coarse));
+@custom-variant land (@media (orientation: landscape) and (max-height: 540px));
+
 @theme {
   /* ── Typography ─────────────────────────────── */
   --font-display: 'Outfit', 'Noto Sans JP', system-ui, sans-serif;
   --font-sans: 'Noto Sans JP', 'Outfit', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  /* 盤 BOARD — 夜の戦術盤（ニュートラル） */
-  --color-board-950: #070b12;
-  --color-board-900: #0b111b; /* 画面背景 */
-  --color-board-850: #0f172a; /* パネル面 */
-  --color-board-800: #131c2e; /* 浮いた面・押せる面 */
-  --color-board-700: #1e293b; /* 罫線（強） */
-  --color-board-600: #334155; /* 罫線（ホバー） */
+  /* 盤 BOARD — 宵の戦術盤（明るめの藍。暗すぎず、軌跡のネオンが映える） */
+  --color-board-950: #161c52;
+  --color-board-900: #1d2566; /* 画面背景 */
+  --color-board-850: #26307a; /* パネル面 */
+  --color-board-800: #2f3b90; /* 浮いた面・押せる面 */
+  --color-board-700: #4050ad; /* 罫線（強） */
+  --color-board-600: #5a69c8; /* 罫線（ホバー） */
 
   /* 蒼軌 P1 — 自分・決定 */
   --color-p1: #38bdf8;
@@ -93,6 +100,36 @@
   }
 }
 
+/* 初回ガイド: 指がなぞる動き */
+@keyframes ks-coach-swipe {
+  0% {
+    transform: translate(-70px, 70px) scale(0.9);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+    transform: translate(-70px, 70px) scale(1);
+  }
+  70% {
+    transform: translate(70px, -60px) scale(1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(70px, -60px) scale(0.9);
+    opacity: 0;
+  }
+}
+
+/* 初回ガイド: 「実行」を示すリング */
+@keyframes ks-coach-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(56 189 248 / 0.65);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgb(56 189 248 / 0);
+  }
+}
+
 @keyframes ks-rise {
   from {
     opacity: 0;
@@ -105,6 +142,11 @@
 }
 
 @layer base {
+  :root {
+    /* 横持ち時、盤の左右に置くHUD列の幅 */
+    --hud-side: clamp(160px, 27vw, 260px);
+  }
+
   html,
   body,
   #root {
@@ -114,6 +156,11 @@
     overscroll-behavior: none;
     font-family: var(--font-sans);
     background-color: var(--color-board-900);
+    /* 宵空の光: 上に蒼、下に紅をにじませて、画面全体を明るく見せる */
+    background-image:
+      radial-gradient(120% 60% at 50% -10%, rgb(56 189 248 / 0.28), transparent 60%),
+      radial-gradient(120% 55% at 50% 110%, rgb(251 113 133 / 0.22), transparent 60%);
+    background-attachment: fixed;
     color: #f1f5f9;
     touch-action: manipulation;
     user-select: none;
@@ -149,7 +196,7 @@
     background-color: color-mix(in oklab, var(--color-board-850) 95%, transparent);
     border: 1px solid color-mix(in oklab, var(--color-board-600) 70%, transparent);
     border-radius: var(--radius-panel);
-    box-shadow: 0 20px 40px -12px rgb(0 0 0 / 0.6);
+    box-shadow: 0 20px 40px -12px rgb(10 12 50 / 0.55);
   }
   .ks-panel-glass {
     background-color: color-mix(in oklab, var(--color-board-850) 90%, transparent);
@@ -163,12 +210,16 @@
     z-index: 30;
     display: flex;
     justify-content: center;
-    background-color: rgb(7 11 18 / 0.85);
+    background-color: rgb(22 28 82 / 0.82);
     backdrop-filter: blur(4px);
   }
   /* モバイルは下から出るシート、sm 以上は中央ダイアログ */
   .ks-sheet {
     width: 100%;
+    /* 横持ちのスマホでも中身が画面外に切れないように */
+    max-height: 92dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background-color: var(--color-board-850);
     border-top: 1px solid var(--color-board-700);
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
@@ -394,6 +445,21 @@
   }
   .ks-urgent {
     animation: var(--animate-urgent);
+  }
+  .ks-coach-pulse {
+    animation: ks-coach-pulse 1.2s ease-out infinite;
+  }
+  .ks-coach-finger {
+    position: absolute;
+    top: 42%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    border-radius: 9999px;
+    background: radial-gradient(circle, rgb(125 211 252 / 0.55) 0 35%, rgb(56 189 248 / 0.18) 36% 100%);
+    border: 2px solid rgb(125 211 252 / 0.8);
+    animation: ks-coach-swipe 2.2s ease-in-out infinite;
   }
 }
 

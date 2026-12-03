@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   MAX_AP,
   MAX_HP,
@@ -77,6 +77,8 @@ interface BattleHudProps {
   gauntletStage?: number | null;
   gauntletTotal?: number;
   reserveUltBonus?: number;
+  /** 初回ガイドで「実行」を指し示す */
+  coachExecute?: boolean;
 }
 
 export const BattleHud: React.FC<BattleHudProps> = ({
@@ -126,7 +128,31 @@ export const BattleHud: React.FC<BattleHudProps> = ({
   gauntletStage = null,
   gauntletTotal = 3,
   reserveUltBonus = 0,
+  coachExecute = false,
 }) => {
+  // 何も描かずに「実行」を押すとターンを丸ごと失うため、0手のときだけ二度押しで確定する
+  const [confirmEmptyExecute, setConfirmEmptyExecute] = useState(false);
+  useEffect(() => {
+    if (!confirmEmptyExecute) return;
+    const id = window.setTimeout(() => setConfirmEmptyExecute(false), 2500);
+    return () => window.clearTimeout(id);
+  }, [confirmEmptyExecute]);
+  useEffect(() => {
+    setConfirmEmptyExecute(false);
+  }, [plottedActions.length, phase, turn]);
+  const handleExecuteTap = () => {
+    if (isReplaying) {
+      onStopReplay();
+      return;
+    }
+    if (plottedActions.length === 0 && !confirmEmptyExecute) {
+      setConfirmEmptyExecute(true);
+      return;
+    }
+    setConfirmEmptyExecute(false);
+    onExecute();
+  };
+
   // 上下HUDの実際の高さを CSS 変数に書き出し、盤（canvas）がHUDと重ならない余白を取る
   const topHudRef = useRef<HTMLDivElement>(null);
   const bottomHudRef = useRef<HTMLDivElement>(null);
@@ -727,8 +753,9 @@ export const BattleHud: React.FC<BattleHudProps> = ({
                 type="button"
                 data-execute="true"
                 disabled={phase === 'resolving' && !isReplaying}
-                onClick={isReplaying ? onStopReplay : onExecute}
-                className={`ks-btn ks-btn-sm min-h-[46px] sm:min-h-[38px] px-3 sm:px-6 text-base sm:text-sm font-bold max-sm:flex-1 shrink-0 land:basis-full land:min-h-[44px] disabled:!bg-board-700 disabled:!text-slate-400 disabled:!shadow-none disabled:!opacity-100 ${
+                onClick={handleExecuteTap}
+                data-confirm-empty={confirmEmptyExecute || undefined}
+                className={`${coachExecute ? 'ks-coach-pulse ' : ''}${confirmEmptyExecute ? '!bg-chrono !text-board-950 ' : ''}ks-btn ks-btn-sm min-h-[46px] sm:min-h-[38px] px-3 sm:px-6 text-base sm:text-sm font-bold max-sm:flex-1 shrink-0 land:basis-full land:min-h-[44px] disabled:!bg-board-700 disabled:!text-slate-400 disabled:!shadow-none disabled:!opacity-100 ${
                   isReplaying
                     ? 'ks-btn-chrono-solid'
                     : isP2Turn
@@ -738,7 +765,9 @@ export const BattleHud: React.FC<BattleHudProps> = ({
               >
                 {isReplaying
                   ? 'スキップ'
-                  : phase === 'resolving'
+                  : confirmEmptyExecute
+                    ? 'もう一度で待機実行'
+                    : phase === 'resolving'
                     ? '解決中...'
                     : isLocalPvp && localPlotStage === 'p1_plot'
                       ? `1P確定 (${plottedActions.length}/${MAX_AP})`

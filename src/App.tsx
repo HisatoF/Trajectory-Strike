@@ -94,6 +94,23 @@ function shouldAutostart(): boolean {
   return params.get('autostart') === '1';
 }
 
+// 初回プレイの操作ガイド（なぞる→タップ→実行）を見たかどうか
+const COACH_STORAGE_KEY = 'kiseki.coach.v1';
+function loadCoachSeen(): boolean {
+  try {
+    return window.localStorage.getItem(COACH_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+function saveCoachSeen(): void {
+  try {
+    window.localStorage.setItem(COACH_STORAGE_KEY, '1');
+  } catch {
+    // 保存できなくても毎回ガイドが出るだけ
+  }
+}
+
 function triggerHaptic(pattern: number | number[]) {
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -206,6 +223,7 @@ export default function App() {
 
   // Match HUD state
   const [turn, setTurn] = useState(1);
+  const [coachSeen, setCoachSeen] = useState<boolean>(() => loadCoachSeen());
   const [phase, setPhase] = useState<TurnPhase>('plot');
   const [localPlotStage, setLocalPlotStage] =
     useState<LocalPlotStage>('p1_plot');
@@ -431,6 +449,43 @@ export default function App() {
     simRef.current.screenState = screenState;
     simRef.current.plotDirty = true;
   }, [screenState]);
+
+  // 対戦中は画面が暗くならないようにする（読み合い中にスリープすると流れが切れる）
+  useEffect(() => {
+    if (screenState !== 'playing') return;
+    type WakeLockSentinelLike = { release: () => Promise<void> };
+    const nav = navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<WakeLockSentinelLike> };
+    };
+    if (!nav.wakeLock) return;
+    let sentinel: WakeLockSentinelLike | null = null;
+    let cancelled = false;
+    const acquire = () => {
+      if (document.visibilityState !== 'visible') return;
+      nav.wakeLock
+        ?.request('screen')
+        .then((lock) => {
+          if (cancelled) lock.release().catch(() => {});
+          else sentinel = lock;
+        })
+        .catch(() => {});
+    };
+    acquire();
+    document.addEventListener('visibilitychange', acquire);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', acquire);
+      sentinel?.release().catch(() => {});
+    };
+  }, [screenState]);
+
+  // 初回ガイドは最初のターンを実行した時点で完了
+  useEffect(() => {
+    if (!coachSeen && turn > 1) {
+      setCoachSeen(true);
+      saveCoachSeen();
+    }
+  }, [coachSeen, turn]);
 
   useEffect(() => {
     if (!simRef.current.activePuzzle && simRef.current.gauntletStage === null) {
@@ -1024,6 +1079,7 @@ export default function App() {
     setPlottedActions(next);
     setPreviewTime(null);
     soundEngine.playUndo();
+    triggerHaptic(8);
   }, []);
 
   const handleRemoveAction = useCallback((idx: number) => {
@@ -1037,6 +1093,7 @@ export default function App() {
     setPlottedActions(rechained);
     setPreviewTime(null);
     soundEngine.playUndo();
+    triggerHaptic(8);
   }, []);
 
   const handleClear = useCallback(() => {
@@ -1047,6 +1104,7 @@ export default function App() {
     setPlottedActions([]);
     setPreviewTime(null);
     soundEngine.playUndo();
+    triggerHaptic([8, 30, 8]);
   }, []);
 
   const handleCycleDelay = useCallback(() => {
@@ -1064,6 +1122,7 @@ export default function App() {
       return candidate;
     });
     soundEngine.playPlotPlace();
+    triggerHaptic(6);
   }, []);
 
   const startP2Plot = useCallback(() => {
@@ -1089,6 +1148,11 @@ export default function App() {
   const executeTurn = useCallback(() => {
     const s = simRef.current;
     if (s.screenState !== 'playing' || s.phase !== 'plot') return;
+    triggerHaptic(14);
+    setCoachSeen((seen) => {
+      if (!seen) saveCoachSeen();
+      return true;
+    });
 
     if (s.ultHoldTimerId !== null) {
       window.clearTimeout(s.ultHoldTimerId);
@@ -1320,6 +1384,14 @@ export default function App() {
       simRef.current.rawDragPoints = [];
       simRef.current.draftPreviewPoints = [];
       simRef.current.plotDirty = true;
+      // スマホでアプリを切り替えた・画面を消したら自動で一時停止（戻ったとき急に負けていないように）
+      if (
+        document.visibilityState === 'hidden' &&
+        simRef.current.screenState === 'playing' &&
+        !simRef.current.isReplayMode
+      ) {
+        setScreenState('paused');
+      }
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -2415,8 +2487,36 @@ export default function App() {
       : null;
   const survivalCarry = computeSurvivalCarryover(playerHp, playerUltCharge);
 
+  // 初回だけ盤上に出す操作ガイド。1手目を描くと「実行」の案内に変わる
+  const coachStep: 'plot' | 'execute' | null =
+    !coachSeen &&
+    screenState === 'playing' &&
+    phase === 'plot' &&
+    turn === 1 &&
+    !isReplaying &&
+    !showHelp &&
+    localPlotStage !== 'handoff'
+      ? plottedActions.length === 0
+        ? 'plot'
+        : 'execute'
+      : null;
+  const coachLoadout: SkillId[] = activePuzzleObj
+    ? activePuzzleObj.playerLoadout
+    : isP2Active
+      ? p2Loadout
+      : playerLoadout;
+  const coachSwipe = coachLoadout
+    .map((id) => SKILLS[id])
+    .find((sk) => sk.inputType === 'swipe');
+  const coachTap = coachLoadout
+    .map((id) => SKILLS[id])
+    .find((sk) => sk.inputType === 'tap');
+
   return (
-    <main className="relative h-dvh w-screen overflow-hidden bg-board-900 flex flex-col">
+    <main
+      className="relative h-dvh w-screen overflow-hidden bg-board-900 flex flex-col"
+      onContextMenu={(e) => e.preventDefault()}
+    >
       {/* Arena Viewport Stage */}
       <div
         ref={containerRef}
@@ -2437,6 +2537,44 @@ export default function App() {
           className="rounded-2xl touch-none cursor-crosshair block"
         />
       </div>
+
+      {/* First-play coach (non-blocking: touches pass through to the board) */}
+      {coachStep && (
+        <div
+          data-coach={coachStep}
+          aria-live="polite"
+          className={`fixed inset-x-0 z-[15] pointer-events-none flex flex-col items-center px-4 py-2 ${coachStep === 'plot' ? 'justify-start' : 'justify-end'} top-[var(--hud-top,82px)] bottom-[var(--hud-bottom,108px)] land:!top-0 land:!bottom-0`}
+        >
+          {coachStep === 'plot' && (
+            <div aria-hidden="true" className="ks-coach-finger" />
+          )}
+          <div className="ks-panel-glass !bg-board-900/80 shadow-2xl px-3.5 py-2.5 w-full max-w-[340px] animate-rise">
+            {coachStep === 'plot' ? (
+              <ul className="space-y-1 text-sm text-slate-200 leading-snug">
+                {coachSwipe && (
+                  <li>
+                    <strong className="text-p1-soft">なぞる</strong>
+                    {' '}盤面を指でなぞると「{coachSwipe.shortName}」
+                  </li>
+                )}
+                {coachTap && (
+                  <li>
+                    <strong className="text-chrono-soft">タップ</strong>
+                    {' '}盤面をタップすると「{coachTap.shortName}」
+                  </li>
+                )}
+                <li className="text-slate-400 text-xs">
+                  3手まで描いたら「実行」。相手と同時に動きます
+                </li>
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-200 leading-snug text-center">
+                手を足すか、<strong className="text-p1-soft">「実行」</strong>で相手と同時に動きます
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Title Screen Overlay */}
       {screenState === 'title' && (
@@ -2554,6 +2692,7 @@ export default function App() {
           gauntletStage={gauntletStage}
           gauntletTotal={GAUNTLET_STAGES.length}
           reserveUltBonus={reserveUltBonus}
+          coachExecute={coachStep === 'execute'}
         />
       )}
 

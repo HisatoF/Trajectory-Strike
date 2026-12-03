@@ -21,6 +21,13 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   onRestart,
   onBackToTitle,
 }) => {
+  // やり直し・離脱は進行が消えるので、もう一度タップで確定する
+  const [armed, setArmed] = React.useState<'restart' | 'title' | null>(null);
+  React.useEffect(() => {
+    if (!armed) return;
+    const id = window.setTimeout(() => setArmed(null), 3000);
+    return () => window.clearTimeout(id);
+  }, [armed]);
   return (
     <div
       className="ks-backdrop items-center p-4"
@@ -62,17 +69,23 @@ export const PauseModal: React.FC<PauseModalProps> = ({
           </button>
           <button
             type="button"
-            onClick={onRestart}
-            className="ks-btn ks-btn-md ks-btn-secondary w-full"
+            data-confirm={armed === 'restart' || undefined}
+            onClick={() => (armed === 'restart' ? onRestart() : setArmed('restart'))}
+            className={`ks-btn ks-btn-md w-full ${
+              armed === 'restart' ? 'bg-danger/20 !border-danger/70 text-danger font-bold' : 'ks-btn-secondary'
+            }`}
           >
-            最初からやり直す
+            {armed === 'restart' ? 'もう一度タップでやり直す' : '最初からやり直す'}
           </button>
           <button
             type="button"
-            onClick={onBackToTitle}
-            className="ks-btn ks-btn-md ks-btn-ghost w-full"
+            data-confirm={armed === 'title' || undefined}
+            onClick={() => (armed === 'title' ? onBackToTitle() : setArmed('title'))}
+            className={`ks-btn ks-btn-md w-full ${
+              armed === 'title' ? 'bg-danger/20 !border-danger/70 text-danger font-bold' : 'ks-btn-ghost'
+            }`}
           >
-            編成画面へ戻る
+            {armed === 'title' ? 'もう一度タップで対戦をやめる' : '編成画面へ戻る'}
           </button>
         </div>
       </div>

@@ -1,0 +1,6 @@
+{
+  "name": "軌跡デュエル — KISEKI DUEL",
+  "description": "相手の動きを予測し、指先の軌跡で攻撃・防御・移動をプロットする同時ターン制・自由空間対戦バトル。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
